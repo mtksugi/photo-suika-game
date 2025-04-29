@@ -39,6 +39,71 @@ const GameCanvas = () => {
   });
   const [isGameOver, setIsGameOver] = useState(false);
   const [nextFruitType, setNextFruitType] = useState(0);
+  // ゲーム開始フラグとアップロード画像管理
+  const [hasStarted, setHasStarted] = useState(false);
+  const [uploadedTextures, setUploadedTextures] = useState([]);
+  const [fruitTextures, setFruitTextures] = useState([]);
+
+  // 画像を円形にクロップしてDataURL化
+  const loadAndCropImage = (file) => new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const size = 200;
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(size/2, size/2, size/2, 0, Math.PI*2);
+        ctx.clip();
+        const scale = Math.max(size / img.width, size / img.height);
+        const w = img.width * scale;
+        const h = img.height * scale;
+        ctx.drawImage(img, (size - w)/2, (size - h)/2, w, h);
+        ctx.restore();
+        resolve(canvas.toDataURL('image/png'));
+      };
+      img.onerror = reject;
+      img.src = reader.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+
+  // ファイル選択時ハンドラ
+  const handleFileChange = useCallback((e) => {
+    const files = Array.from(e.target.files);
+    Promise.all(files.map(loadAndCropImage)).then(setUploadedTextures);
+  }, []);
+
+  // ゲーム開始時処理: 10種へのテクスチャマッピング
+  const startGame = useCallback(() => {
+    let textures = [...uploadedTextures];
+    if (textures.length < FRUITS.length) {
+      const arr = [];
+      for (let i = 0; i < FRUITS.length; i++) arr.push(textures[i % textures.length]);
+      textures = arr;
+    } else {
+      textures = textures.slice(0, FRUITS.length).sort(() => Math.random() - 0.5);
+    }
+    setFruitTextures(textures);
+    setHasStarted(true);
+  }, [uploadedTextures]);
+
+  // 描画オプション取得ヘルパー
+  const getRenderOptions = useCallback((fruitIndex, { opacity = 1 } = {}) => {
+    const radius = FRUITS[fruitIndex].radius;
+    if (hasStarted && fruitTextures.length === FRUITS.length) {
+      const texture = fruitTextures[fruitIndex];
+      const scale = (radius * 2) / 200;
+      return { sprite: { texture, xScale: scale, yScale: scale }, opacity };
+    } else {
+      return { fillStyle: FRUITS[fruitIndex].color, strokeStyle: '#000', lineWidth: 2, opacity };
+    }
+  }, [hasStarted, fruitTextures]);
 
   // ゲームをリスタートする関数
   const restartGame = useCallback(() => {
@@ -90,11 +155,7 @@ const GameCanvas = () => {
       friction: 0.1,    // 摩擦を調整
       frictionAir: 0.001, // 空気抵抗
       density: 0.001,    // 密度
-      render: { 
-        fillStyle: fruitType.color,
-        strokeStyle: '#000',
-        lineWidth: 2
-      },
+      render: getRenderOptions(nextFruitRef.current),
       label: `fruit-${nextFruitRef.current}`, // フルーツタイプを識別用ラベルに
       fruitIndex: nextFruitRef.current // フルーツ種類のインデックス
     });
@@ -119,7 +180,7 @@ const GameCanvas = () => {
         updatePreviewFruit(canvasSize.width / 2);
       }
     }, 300);
-  }, [isGameOver, canvasSize.width]);
+  }, [isGameOver, canvasSize.width, hasStarted, fruitTextures]);
 
   // プレビューフルーツを更新する関数
   const updatePreviewFruit = useCallback((x) => {
@@ -141,19 +202,14 @@ const GameCanvas = () => {
       {
         isStatic: true, // 静的で物理演算の影響を受けない
         isSensor: true, // センサーなので衝突判定しない
-        render: { 
-          fillStyle: fruitType.color,
-          strokeStyle: '#000',
-          lineWidth: 2,
-          opacity: 0.5 // 半透明
-        },
+        render: getRenderOptions(nextFruitRef.current, { opacity: 0.5 }),
         label: 'preview'
       }
     );
     
     previewFruitRef.current = previewFruit;
     Composite.add(engineRef.current.world, previewFruit);
-  }, [isGameOver]);
+  }, [isGameOver, hasStarted, fruitTextures]);
 
   // キャンバス上部のクリック/タップ処理
   const handleCanvasInteraction = useCallback((x, y) => {
@@ -164,6 +220,7 @@ const GameCanvas = () => {
   }, [addFruit, isGameOver]);
 
   useEffect(() => {
+    if (!hasStarted) return;
     // 既に初期化済みなら再初期化しない
     if (isInitializedRef.current) return;
     isInitializedRef.current = true;
@@ -576,11 +633,7 @@ const GameCanvas = () => {
                 friction: 0.1,    // 摩擦を調整
                 frictionAir: 0.001, // 空気抵抗
                 density: 0.001,    // 密度
-                render: { 
-                  fillStyle: fruitType.color,
-                  strokeStyle: '#000',
-                  lineWidth: 2
-                },
+                render: getRenderOptions(nextIndex),
                 label: `fruit-${nextIndex}`,
                 fruitIndex: nextIndex
               });
@@ -667,7 +720,7 @@ const GameCanvas = () => {
       runnerRef.current = null;
       previewFruitRef.current = null;
     };
-  }, []); // 依存配列を空にして初期化は一度だけ実行
+  }, [hasStarted]);
 
   // ゲームオーバー後にハイスコアを更新してローカルストレージに保存
   useEffect(() => {
@@ -678,6 +731,24 @@ const GameCanvas = () => {
       }
     }
   }, [isGameOver]);
+
+  // ゲーム開始前のアップロードUI
+  if (!hasStarted) {
+    return (
+      <div className="upload-container">
+        <h2>フルーツ画像をアップロード</h2>
+        <input type="file" accept="image/*" multiple onChange={handleFileChange} />
+        {uploadedTextures.length > 0 && (
+          <div className="preview-list">
+            {uploadedTextures.map((tex, idx) => (
+              <img key={idx} src={tex} alt={`preview-${idx}`} style={{ width: 60, height: 60, borderRadius: '50%', margin: 4 }} />
+            ))}
+          </div>
+        )}
+        <button disabled={uploadedTextures.length === 0} onClick={startGame}>ゲーム開始</button>
+      </div>
+    );
+  }
 
   return (
     <div className="game-container">
