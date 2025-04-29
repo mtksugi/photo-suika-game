@@ -138,7 +138,7 @@ const GameCanvas = () => {
   const restartGame = useCallback(() => {
     if (!engineRef.current) return;
     
-    const { Composite } = Matter;
+    const { Composite, Runner } = Matter;
     
     // スコアをリセット
     setScore(0);
@@ -159,14 +159,18 @@ const GameCanvas = () => {
       const nonStaticBodies = bodies.filter(body => !body.isStatic);
       Composite.remove(engineRef.current.world, nonStaticBodies);
       
-      // ゲームオーバー時に停止したエンジンを再開するだけで十分
-      // Matter.Runner.run は2回呼び出さない
-      if (runnerRef.current && !runnerRef.current.enabled) {
-        Matter.Runner.start(runnerRef.current, engineRef.current);
+      // 古いランナーを破棄して新しいランナーを作成
+      if (runnerRef.current) {
+        Runner.stop(runnerRef.current);
+        
+        // 新しいランナーを作成して実行
+        const newRunner = Runner.create();
+        Runner.run(newRunner, engineRef.current);
+        runnerRef.current = newRunner;
       }
     }
     
-    // ★ プレビューフルーツをリセット
+    // プレビューフルーツをリセット
     if (previewFruitRef.current) {
       Composite.remove(engineRef.current.world, previewFruitRef.current);
       previewFruitRef.current = null;
@@ -176,7 +180,7 @@ const GameCanvas = () => {
     nextFruitRef.current = Math.floor(Math.random() * 4);
     setNextFruitType(nextFruitRef.current);
 
-    // ★ プレビューを再表示
+    // プレビューを再表示
     updatePreviewFruit(canvasSize.width / 2);
   }, [updatePreviewFruit, canvasSize.width]);
   
