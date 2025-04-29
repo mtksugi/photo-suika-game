@@ -790,10 +790,6 @@ const GameCanvas = () => {
         }}
       />
       
-      <div className="next-fruit">
-        次: {FRUITS[nextFruitType].label}
-      </div>
-      
       {isGameOver && (
         <div className="game-over-overlay">
           <div className="game-over-content">
