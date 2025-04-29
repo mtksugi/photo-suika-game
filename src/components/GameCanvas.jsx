@@ -750,8 +750,26 @@ const GameCanvas = () => {
         <div className="upload-header">
           推しでスイカゲーム
         </div>
-        <h2 className="upload-title">フルーツ画像をアップロード</h2>
-        <input type="file" accept="image/*" multiple onChange={handleFileChange} className="file-input" />
+        <h2 className="upload-title">フルーツにしたい写真を<br />アップロード</h2>
+        <div className="file-input-container">
+          <input 
+            type="file" 
+            id="file-upload" 
+            accept="image/*" 
+            multiple 
+            onChange={handleFileChange} 
+            className="file-input" 
+          />
+          <label htmlFor="file-upload" className="file-input-label">
+            写真を選択
+          </label>
+          <div className="file-input-text">
+            {uploadedTextures.length > 0 
+              ? `${uploadedTextures.length}枚の写真が選択されました` 
+              : "写真ファイルを選択してください"}
+          </div>
+        </div>
+        
         {uploadedTextures.length > 0 && (
           <div className="preview-list">
             {uploadedTextures.map((tex, idx) => (
@@ -759,6 +777,7 @@ const GameCanvas = () => {
             ))}
           </div>
         )}
+        
         <button 
           disabled={uploadedTextures.length === 0} 
           onClick={startGame}
