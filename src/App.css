@@ -139,6 +139,11 @@ main {
   background-color: #2980b9;
 }
 
+.replay-button:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.4);
+}
+
 /* アップロード画面のスタイル */
 .upload-container {
   display: flex;
