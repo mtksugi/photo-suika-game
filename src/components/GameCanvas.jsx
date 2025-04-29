@@ -228,7 +228,6 @@ const GameCanvas = () => {
   // キャンバス上部のクリック/タップ処理
   const handleCanvasInteraction = useCallback((x, y) => {
     if (y < 100 && !isGameOver) {
-      console.log('フルーツを直接追加:', x, y);
       addFruit(x);
     }
   }, [addFruit, isGameOver]);
@@ -238,8 +237,6 @@ const GameCanvas = () => {
     // 既に初期化済みなら再初期化しない
     if (isInitializedRef.current) return;
     isInitializedRef.current = true;
-    
-    console.log('GameCanvas初期化');
     
     // Matter.jsのモジュール
     const { Engine, Render, Runner, Bodies, Body, Composite, Events, Mouse, MouseConstraint } = Matter;
@@ -300,7 +297,6 @@ const GameCanvas = () => {
       // 連続して素早くフルーツが追加されるのを防止（300ms以内）
       if (now - lastClickTime < 300) return;
       
-      console.log('直接フルーツを追加:', x);
       handleCanvasInteraction(x, 50);
       lastClickTime = now;
     };
@@ -309,7 +305,6 @@ const GameCanvas = () => {
     const handleSimpleClick = (event) => {
       // ドラッグ操作ではない場合のみクリックイベントを処理
       if (isDragging) {
-        console.log('ドラッグ中のクリックはスキップ');
         return;
       }
       
@@ -335,10 +330,7 @@ const GameCanvas = () => {
       const x = event.clientX - rect.left;
       const y = event.clientY - rect.top;
       
-      console.log('マウスダウン:', x, y);
-      
       if (y < 100) {
-        console.log('ドラッグ開始');
         isDragging = true;
         dragStartPosition = { x, y };
         
@@ -363,7 +355,6 @@ const GameCanvas = () => {
       
       // ドラッグ中なら位置を更新
       if (isDragging && y < 100) {
-        console.log('ドラッグ中:', x, y);
         if (previewFruitRef.current) {
           Body.setPosition(previewFruitRef.current, {
             x: x,
@@ -384,7 +375,6 @@ const GameCanvas = () => {
     };
     
     const handleMouseUp = (event) => {
-      console.log('マウスアップ、ドラッグ状態:', isDragging);
       
       if (!isDragging || isGameOver) return;
       
@@ -394,13 +384,10 @@ const GameCanvas = () => {
       
       // 連続クリック防止（300ms以内）
       if (now - lastClickTime > 300) {
-        console.log('ドラッグ終了、フルーツを追加');
         
         if (previewFruitRef.current) {
-          console.log('プレビュー位置にフルーツ追加:', previewFruitRef.current.position.x);
           addFruit(previewFruitRef.current.position.x);
         } else {
-          console.log('マウス位置にフルーツ追加:', x);
           addFruit(x);
         }
         
@@ -472,11 +459,9 @@ const GameCanvas = () => {
       
       // タッチ終了時の位置ではなく、最後にプレビューが表示されていた位置
       if (previewFruitRef.current) {
-        console.log('タッチ終了、フルーツを追加:', previewFruitRef.current.position.x);
         addFruit(previewFruitRef.current.position.x);
       } else {
         // プレビューがなければ開始位置
-        console.log('タッチ終了、フルーツを追加（開始位置）:', dragStartPosition.x);
         addFruit(dragStartPosition.x);
       }
       
@@ -687,7 +672,6 @@ const GameCanvas = () => {
     
     // クリーンアップ
     return () => {
-      console.log("GameCanvas クリーンアップ");
       isInitializedRef.current = false;
       
       // エンジン停止
