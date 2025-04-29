@@ -105,6 +105,35 @@ const GameCanvas = () => {
     }
   }, [hasStarted, fruitTextures]);
 
+  // プレビューフルーツを更新する関数
+  const updatePreviewFruit = useCallback((x) => {
+    if (!engineRef.current || isGameOver) return;
+    
+    const { Bodies, Composite, Body } = Matter;
+    
+    // 既存のプレビューフルーツを削除
+    if (previewFruitRef.current) {
+      Composite.remove(engineRef.current.world, previewFruitRef.current);
+    }
+    
+    // 画面上部にプレビューフルーツを表示
+    const fruitType = FRUITS[nextFruitRef.current];
+    const previewFruit = Bodies.circle(
+      x, 
+      50, 
+      fruitType.radius, 
+      {
+        isStatic: true, // 静的で物理演算の影響を受けない
+        isSensor: true, // センサーなので衝突判定しない
+        render: getRenderOptions(nextFruitRef.current, { opacity: 0.5 }),
+        label: 'preview'
+      }
+    );
+    
+    previewFruitRef.current = previewFruit;
+    Composite.add(engineRef.current.world, previewFruit);
+  }, [isGameOver, hasStarted, fruitTextures]);
+
   // ゲームをリスタートする関数
   const restartGame = useCallback(() => {
     if (!engineRef.current) return;
@@ -137,11 +166,20 @@ const GameCanvas = () => {
       }
     }
     
+    // ★ プレビューフルーツをリセット
+    if (previewFruitRef.current) {
+      Composite.remove(engineRef.current.world, previewFruitRef.current);
+      previewFruitRef.current = null;
+    }
+
     // 次のフルーツをリセット
     nextFruitRef.current = Math.floor(Math.random() * 4);
     setNextFruitType(nextFruitRef.current);
-  }, []);
 
+    // ★ プレビューを再表示
+    updatePreviewFruit(canvasSize.width / 2);
+  }, [updatePreviewFruit, canvasSize.width]);
+  
   // フルーツを追加する関数
   const addFruit = useCallback((x) => {
     if (!engineRef.current || isGameOver) return;
@@ -182,35 +220,6 @@ const GameCanvas = () => {
       }
     }, 300);
   }, [isGameOver, canvasSize.width, hasStarted, fruitTextures]);
-
-  // プレビューフルーツを更新する関数
-  const updatePreviewFruit = useCallback((x) => {
-    if (!engineRef.current || isGameOver) return;
-    
-    const { Bodies, Composite, Body } = Matter;
-    
-    // 既存のプレビューフルーツを削除
-    if (previewFruitRef.current) {
-      Composite.remove(engineRef.current.world, previewFruitRef.current);
-    }
-    
-    // 画面上部にプレビューフルーツを表示
-    const fruitType = FRUITS[nextFruitRef.current];
-    const previewFruit = Bodies.circle(
-      x, 
-      50, 
-      fruitType.radius, 
-      {
-        isStatic: true, // 静的で物理演算の影響を受けない
-        isSensor: true, // センサーなので衝突判定しない
-        render: getRenderOptions(nextFruitRef.current, { opacity: 0.5 }),
-        label: 'preview'
-      }
-    );
-    
-    previewFruitRef.current = previewFruit;
-    Composite.add(engineRef.current.world, previewFruit);
-  }, [isGameOver, hasStarted, fruitTextures]);
 
   // キャンバス上部のクリック/タップ処理
   const handleCanvasInteraction = useCallback((x, y) => {
@@ -546,8 +555,12 @@ const GameCanvas = () => {
     );
 
     // 初期の次のフルーツを設定
-    nextFruitRef.current = Math.floor(Math.random() * 4);
-    setNextFruitType(nextFruitRef.current);
+    const initialFruitIndex = Math.floor(Math.random() * 4);
+    nextFruitRef.current = initialFruitIndex;
+    setNextFruitType(initialFruitIndex);
+
+    // 初期プレビューフルーツを表示
+    updatePreviewFruit(canvasSize.width / 2);
 
     // 実行
     Render.run(render);
@@ -668,9 +681,6 @@ const GameCanvas = () => {
     // 世界に追加
     Composite.add(engine.world, [ground, leftWall, rightWall, topBoundary]);
     
-    // 初期プレビューフルーツを表示
-    updatePreviewFruit(canvasSize.width / 2);
-
     // クリーンアップ
     return () => {
       console.log("GameCanvas クリーンアップ");
