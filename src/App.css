@@ -38,20 +38,24 @@ main {
 .score-board {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   width: 100%;
   max-width: 400px;
   margin-bottom: 10px;
+  padding: 0 10px;
+}
+
+.score-group {
+  display: flex;
+  gap: 15px;
 }
 
 .score-display, .high-score-display {
+  white-space: nowrap;
   background-color: rgba(40, 44, 52, 0.8);
   color: white;
-  font-size: 1.2rem;
-  font-weight: bold;
-  padding: 5px 15px;
+  padding: 4px 12px;
   border-radius: 15px;
-  z-index: 10;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.2);
 }
 
 .next-fruit {
@@ -119,6 +123,10 @@ main {
   background-color: #2980b9;
 }
 
+.replay-button:hover {
+  background-color: #2980b9 !important;
+}
+
 /* スマホサイズ対応 */
 @media (max-width: 480px) {
   .App-header {
@@ -133,9 +141,13 @@ main {
     padding: 5px 0;
   }
   
+  .score-group {
+    gap: 8px;
+  }
+  
   .score-display, .high-score-display {
-    font-size: 1rem;
-    padding: 4px 12px;
+    font-size: 0.9rem;
+    padding: 4px 8px;
   }
   
   .game-over-content {

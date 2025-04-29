@@ -130,9 +130,10 @@ const GameCanvas = () => {
       const nonStaticBodies = bodies.filter(body => !body.isStatic);
       Composite.remove(engineRef.current.world, nonStaticBodies);
       
-      // エンジンを再開
-      if (runnerRef.current) {
-        Matter.Runner.run(runnerRef.current, engineRef.current);
+      // ゲームオーバー時に停止したエンジンを再開するだけで十分
+      // Matter.Runner.run は2回呼び出さない
+      if (runnerRef.current && !runnerRef.current.enabled) {
+        Matter.Runner.start(runnerRef.current, engineRef.current);
       }
     }
     
@@ -753,8 +754,27 @@ const GameCanvas = () => {
   return (
     <div className="game-container">
       <div className="score-board">
-        <div className="score-display">スコア: {score}</div>
-        <div className="high-score-display">最高: {highScore}</div>
+        <div className="score-group">
+          <div className="score-display">スコア: {score}</div>
+          <div className="high-score-display">最高: {highScore}</div>
+        </div>
+        <button 
+          className="replay-button" 
+          onClick={restartGame}
+          style={{
+            padding: '4px 12px',
+            fontSize: '0.9rem',
+            backgroundColor: '#3498db',
+            color: 'white',
+            border: 'none',
+            borderRadius: '15px',
+            cursor: 'pointer',
+            minWidth: '80px',
+            outline: 'none'
+          }}
+        >
+          リプレイ
+        </button>
       </div>
       
       <div 
