@@ -747,16 +747,25 @@ const GameCanvas = () => {
   if (!hasStarted) {
     return (
       <div className="upload-container">
-        <h2>フルーツ画像をアップロード</h2>
-        <input type="file" accept="image/*" multiple onChange={handleFileChange} />
+        <div className="upload-header">
+          推しでスイカゲーム
+        </div>
+        <h2 className="upload-title">フルーツ画像をアップロード</h2>
+        <input type="file" accept="image/*" multiple onChange={handleFileChange} className="file-input" />
         {uploadedTextures.length > 0 && (
           <div className="preview-list">
             {uploadedTextures.map((tex, idx) => (
-              <img key={idx} src={tex} alt={`preview-${idx}`} style={{ width: 60, height: 60, borderRadius: '50%', margin: 4 }} />
+              <img key={idx} src={tex} alt={`preview-${idx}`} className="preview-image" />
             ))}
           </div>
         )}
-        <button disabled={uploadedTextures.length === 0} onClick={startGame}>ゲーム開始</button>
+        <button 
+          disabled={uploadedTextures.length === 0} 
+          onClick={startGame}
+          className="start-button"
+        >
+          ゲーム開始
+        </button>
       </div>
     );
   }
@@ -771,17 +780,6 @@ const GameCanvas = () => {
         <button 
           className="replay-button" 
           onClick={restartGame}
-          style={{
-            padding: '4px 12px',
-            fontSize: '0.9rem',
-            backgroundColor: '#3498db',
-            color: 'white',
-            border: 'none',
-            borderRadius: '15px',
-            cursor: 'pointer',
-            minWidth: '80px',
-            outline: 'none'
-          }}
         >
           リプレイ
         </button>
@@ -789,15 +787,7 @@ const GameCanvas = () => {
       
       <div 
         ref={canvasRef} 
-        style={{ 
-          width: '100%', 
-          maxWidth: `${canvasSize.width}px`, 
-          margin: '0 auto',
-          touchAction: 'none', // タッチイベントでのスクロールを防止
-          position: 'relative',
-          borderRadius: '10px',
-          overflow: 'hidden'
-        }}
+        className="canvas-container"
       />
       
       {isGameOver && (
