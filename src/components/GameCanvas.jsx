@@ -1,0 +1,722 @@
+import { useEffect, useRef, useState, useCallback } from 'react';
+import Matter from 'matter-js';
+
+// フルーツタイプの定義
+const FRUITS = [
+  { radius: 15, color: '#FF7F7F', label: '1', next: 1 }, // チェリー
+  { radius: 22, color: '#FFBF7F', label: '2', next: 2 }, // イチゴ
+  { radius: 30, color: '#FFFF7F', label: '3', next: 3 }, // ぶどう
+  { radius: 40, color: '#BFFF7F', label: '4', next: 4 }, // キウイ
+  { radius: 50, color: '#7FFF7F', label: '5', next: 5 }, // みかん
+  { radius: 60, color: '#7FFFFF', label: '6', next: 6 }, // りんご
+  { radius: 70, color: '#7FBFFF', label: '7', next: 7 }, // パイナップル
+  { radius: 80, color: '#7F7FFF', label: '8', next: 8 }, // メロン
+  { radius: 90, color: '#FF7FFF', label: '9', next: 9 }, // すいか
+  { radius: 100, color: '#FFFF00', label: '10', next: null }, // 最大フルーツ
+];
+
+// 上部境界ラインの位置 (ゲームオーバー判定用)
+const TOP_BOUNDARY = 120;
+// ゲームオーバー判定の遅延時間（ミリ秒）
+const GAME_OVER_DELAY = 500;
+
+const GameCanvas = () => {
+  const canvasRef = useRef(null);
+  const engineRef = useRef(null);
+  const renderRef = useRef(null);
+  const runnerRef = useRef(null);
+  const nextFruitRef = useRef(0); // 次に落とすフルーツのインデックス
+  const previewFruitRef = useRef(null); // プレビューフルーツの参照
+  const gameOverTimerRef = useRef(null); // ゲームオーバー判定用タイマー
+  const isInitializedRef = useRef(false); // 初期化済みフラグ
+  
+  const [canvasSize, setCanvasSize] = useState({ width: 400, height: 600 });
+  const [score, setScore] = useState(0);
+  const [highScore, setHighScore] = useState(() => {
+    // localStorageから高得点を取得
+    const saved = localStorage.getItem('suikaHighScore');
+    return saved ? parseInt(saved, 10) : 0;
+  });
+  const [isGameOver, setIsGameOver] = useState(false);
+  const [nextFruitType, setNextFruitType] = useState(0);
+
+  // ゲームをリスタートする関数
+  const restartGame = useCallback(() => {
+    if (!engineRef.current) return;
+    
+    const { Composite } = Matter;
+    
+    // スコアをリセット
+    setScore(0);
+    
+    // ゲームオーバー状態を解除
+    setIsGameOver(false);
+    
+    // タイマーをクリア
+    if (gameOverTimerRef.current) {
+      clearTimeout(gameOverTimerRef.current);
+      gameOverTimerRef.current = null;
+    }
+    
+    // エンジンがある場合、全てのフルーツを削除
+    if (engineRef.current) {
+      // 静的なボディ（壁と地面）以外を削除
+      const bodies = Composite.allBodies(engineRef.current.world);
+      const nonStaticBodies = bodies.filter(body => !body.isStatic);
+      Composite.remove(engineRef.current.world, nonStaticBodies);
+      
+      // エンジンを再開
+      if (runnerRef.current) {
+        Matter.Runner.run(runnerRef.current, engineRef.current);
+      }
+    }
+    
+    // 次のフルーツをリセット
+    nextFruitRef.current = Math.floor(Math.random() * 4);
+    setNextFruitType(nextFruitRef.current);
+  }, []);
+
+  // フルーツを追加する関数
+  const addFruit = useCallback((x) => {
+    if (!engineRef.current || isGameOver) return;
+    
+    const { Bodies, Composite } = Matter;
+    
+    // 現在のフルーツタイプ
+    const fruitType = FRUITS[nextFruitRef.current];
+    
+    const fruit = Bodies.circle(x, 50, fruitType.radius, {
+      restitution: 0.5, // 弾性を調整
+      friction: 0.1,    // 摩擦を調整
+      frictionAir: 0.001, // 空気抵抗
+      density: 0.001,    // 密度
+      render: { 
+        fillStyle: fruitType.color,
+        strokeStyle: '#000',
+        lineWidth: 2
+      },
+      label: `fruit-${nextFruitRef.current}`, // フルーツタイプを識別用ラベルに
+      fruitIndex: nextFruitRef.current // フルーツ種類のインデックス
+    });
+    
+    // プレビューフルーツを削除
+    if (previewFruitRef.current) {
+      Composite.remove(engineRef.current.world, previewFruitRef.current);
+      previewFruitRef.current = null;
+    }
+    
+    // 次のフルーツをセット
+    nextFruitRef.current = Math.floor(Math.random() * 4);
+    setNextFruitType(nextFruitRef.current);
+    
+    // 新しいフルーツを追加
+    Composite.add(engineRef.current.world, fruit);
+    
+    // 少し待ってから次のプレビューを表示（常に中央）
+    setTimeout(() => {
+      if (renderRef.current && !isGameOver) {
+        // 画面の中央にプレビューを表示
+        updatePreviewFruit(canvasSize.width / 2);
+      }
+    }, 300);
+  }, [isGameOver, canvasSize.width]);
+
+  // プレビューフルーツを更新する関数
+  const updatePreviewFruit = useCallback((x) => {
+    if (!engineRef.current || isGameOver) return;
+    
+    const { Bodies, Composite, Body } = Matter;
+    
+    // 既存のプレビューフルーツを削除
+    if (previewFruitRef.current) {
+      Composite.remove(engineRef.current.world, previewFruitRef.current);
+    }
+    
+    // 画面上部にプレビューフルーツを表示
+    const fruitType = FRUITS[nextFruitRef.current];
+    const previewFruit = Bodies.circle(
+      x, 
+      50, 
+      fruitType.radius, 
+      {
+        isStatic: true, // 静的で物理演算の影響を受けない
+        isSensor: true, // センサーなので衝突判定しない
+        render: { 
+          fillStyle: fruitType.color,
+          strokeStyle: '#000',
+          lineWidth: 2,
+          opacity: 0.5 // 半透明
+        },
+        label: 'preview'
+      }
+    );
+    
+    previewFruitRef.current = previewFruit;
+    Composite.add(engineRef.current.world, previewFruit);
+  }, [isGameOver]);
+
+  // キャンバス上部のクリック/タップ処理
+  const handleCanvasInteraction = useCallback((x, y) => {
+    if (y < 100 && !isGameOver) {
+      console.log('フルーツを直接追加:', x, y);
+      addFruit(x);
+    }
+  }, [addFruit, isGameOver]);
+
+  useEffect(() => {
+    // 既に初期化済みなら再初期化しない
+    if (isInitializedRef.current) return;
+    isInitializedRef.current = true;
+    
+    console.log('GameCanvas初期化');
+    
+    // Matter.jsのモジュール
+    const { Engine, Render, Runner, Bodies, Body, Composite, Events, Mouse, MouseConstraint } = Matter;
+
+    // 物理エンジンを作成
+    const engine = Engine.create({
+      positionIterations: 6,
+      velocityIterations: 4
+    });
+    engineRef.current = engine;
+
+    // ビューポートのサイズを取得
+    const updateCanvasSize = () => {
+      // スマホ向けに幅を調整（最大幅400px）
+      const width = Math.min(window.innerWidth - 20, 400);
+      // 高さは幅の1.5倍で縦長に
+      const height = Math.min(window.innerHeight - 100, width * 1.5); 
+      
+      setCanvasSize({ width, height });
+      
+      // レンダラーが存在する場合はサイズを更新
+      if (renderRef.current) {
+        renderRef.current.options.width = width;
+        renderRef.current.options.height = height;
+        renderRef.current.canvas.width = width;
+        renderRef.current.canvas.height = height;
+        Render.setPixelRatio(renderRef.current, window.devicePixelRatio);
+      }
+    };
+
+    // 初期サイズ設定
+    updateCanvasSize();
+
+    // レンダラーを作成
+    const render = Render.create({
+      element: canvasRef.current,
+      engine: engine,
+      options: {
+        width: canvasSize.width,
+        height: canvasSize.height,
+        wireframes: false,
+        background: '#f0f8ff',
+        pixelRatio: window.devicePixelRatio
+      }
+    });
+    renderRef.current = render;
+
+    // Matter.jsのマウスとConstraintは削除（自前で処理）
+    
+    // ドラッグ状態を管理する変数
+    let isDragging = false;
+    let dragStartPosition = { x: 0, y: 0 };
+    let lastClickTime = 0;
+    
+    // フルーツを直接追加する関数
+    const addFruitAt = (x) => {
+      const now = Date.now();
+      // 連続して素早くフルーツが追加されるのを防止（300ms以内）
+      if (now - lastClickTime < 300) return;
+      
+      console.log('直接フルーツを追加:', x);
+      handleCanvasInteraction(x, 50);
+      lastClickTime = now;
+    };
+
+    // PCでのクリックイベントハンドラー - シンプルなクリック用
+    const handleSimpleClick = (event) => {
+      // ドラッグ操作ではない場合のみクリックイベントを処理
+      if (isDragging) {
+        console.log('ドラッグ中のクリックはスキップ');
+        return;
+      }
+      
+      event.preventDefault();
+      event.stopPropagation();
+      
+      if (isGameOver) return;
+      
+      const rect = render.canvas.getBoundingClientRect();
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+      
+      if (y < 100) {
+        addFruitAt(x);
+      }
+    };
+    
+    // PCでのドラッグ処理用のイベントハンドラー
+    const handleMouseDown = (event) => {
+      if (isGameOver) return;
+      
+      const rect = render.canvas.getBoundingClientRect();
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+      
+      console.log('マウスダウン:', x, y);
+      
+      if (y < 100) {
+        console.log('ドラッグ開始');
+        isDragging = true;
+        dragStartPosition = { x, y };
+        
+        // プレビューフルーツを表示
+        if (previewFruitRef.current) {
+          Body.setPosition(previewFruitRef.current, {
+            x: x,
+            y: 50
+          });
+        } else {
+          updatePreviewFruit(x);
+        }
+      }
+    };
+    
+    const handleMouseMove = (event) => {
+      if (isGameOver) return;
+      
+      const rect = render.canvas.getBoundingClientRect();
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+      
+      // ドラッグ中なら位置を更新
+      if (isDragging && y < 100) {
+        console.log('ドラッグ中:', x, y);
+        if (previewFruitRef.current) {
+          Body.setPosition(previewFruitRef.current, {
+            x: x,
+            y: 50
+          });
+        }
+      } else if (y < 100) {
+        // 上部にマウスがある場合はプレビュー表示
+        if (previewFruitRef.current) {
+          Body.setPosition(previewFruitRef.current, {
+            x: x,
+            y: 50
+          });
+        } else {
+          updatePreviewFruit(x);
+        }
+      }
+    };
+    
+    const handleMouseUp = (event) => {
+      console.log('マウスアップ、ドラッグ状態:', isDragging);
+      
+      if (!isDragging || isGameOver) return;
+      
+      const now = Date.now();
+      const rect = render.canvas.getBoundingClientRect();
+      const x = event.clientX - rect.left;
+      
+      // 連続クリック防止（300ms以内）
+      if (now - lastClickTime > 300) {
+        console.log('ドラッグ終了、フルーツを追加');
+        
+        if (previewFruitRef.current) {
+          console.log('プレビュー位置にフルーツ追加:', previewFruitRef.current.position.x);
+          addFruit(previewFruitRef.current.position.x);
+        } else {
+          console.log('マウス位置にフルーツ追加:', x);
+          addFruit(x);
+        }
+        
+        lastClickTime = now;
+      }
+      
+      // フラグをリセット
+      isDragging = false;
+    };
+    
+    // タッチイベント用のハンドラー
+    const handleTouchStart = (event) => {
+      event.preventDefault();
+      
+      if (isGameOver) return;
+      
+      if (event.touches && event.touches[0]) {
+        const rect = render.canvas.getBoundingClientRect();
+        const x = event.touches[0].clientX - rect.left;
+        const y = event.touches[0].clientY - rect.top;
+        
+        if (y < 100) {
+          isDragging = true;
+          dragStartPosition = { x, y };
+          
+          // プレビューフルーツを表示
+          if (previewFruitRef.current) {
+            Body.setPosition(previewFruitRef.current, {
+              x: x,
+              y: 50
+            });
+          } else {
+            updatePreviewFruit(x);
+          }
+        }
+      }
+    };
+    
+    const handleTouchMove = (event) => {
+      event.preventDefault();
+      
+      if (!isDragging || isGameOver) return;
+      
+      if (event.touches && event.touches[0]) {
+        const rect = render.canvas.getBoundingClientRect();
+        const x = event.touches[0].clientX - rect.left;
+        const y = event.touches[0].clientY - rect.top;
+        
+        if (y < 100 && previewFruitRef.current) {
+          Body.setPosition(previewFruitRef.current, {
+            x: x,
+            y: 50
+          });
+        }
+      }
+    };
+    
+    const handleTouchEnd = (event) => {
+      event.preventDefault();
+      
+      if (!isDragging || isGameOver) return;
+      
+      const now = Date.now();
+      // 連続追加防止
+      if (now - lastClickTime < 300) {
+        isDragging = false;
+        return;
+      }
+      
+      // タッチ終了時の位置ではなく、最後にプレビューが表示されていた位置
+      if (previewFruitRef.current) {
+        console.log('タッチ終了、フルーツを追加:', previewFruitRef.current.position.x);
+        addFruit(previewFruitRef.current.position.x);
+      } else {
+        // プレビューがなければ開始位置
+        console.log('タッチ終了、フルーツを追加（開始位置）:', dragStartPosition.x);
+        addFruit(dragStartPosition.x);
+      }
+      
+      lastClickTime = now;
+      isDragging = false;
+    };
+
+    // イベントリスナーを追加（重複を避ける）
+    render.canvas.addEventListener('mousedown', handleMouseDown);
+    render.canvas.addEventListener('mousemove', handleMouseMove);
+    render.canvas.addEventListener('mouseup', handleMouseUp);
+    render.canvas.addEventListener('click', handleSimpleClick);
+    render.canvas.addEventListener('touchstart', handleTouchStart, { passive: false });
+    render.canvas.addEventListener('touchmove', handleTouchMove, { passive: false });
+    render.canvas.addEventListener('touchend', handleTouchEnd, { passive: false });
+    window.addEventListener('resize', updateCanvasSize);
+
+    // 壁と地面を作成（サイズに合わせて調整）
+    const centerX = canvasSize.width / 2;
+    const wallHeight = canvasSize.height;
+    const wallThickness = 20;
+
+    const ground = Bodies.rectangle(
+      centerX, 
+      canvasSize.height - wallThickness/2, 
+      canvasSize.width, 
+      wallThickness, 
+      { 
+        isStatic: true,
+        restitution: 0.2, // 地面の弾性を減らす
+        friction: 0.8,    // 地面の摩擦を増やす
+        render: { fillStyle: '#3f6f9f' },
+        label: 'ground'
+      }
+    );
+
+    const leftWall = Bodies.rectangle(
+      wallThickness/2, 
+      wallHeight/2, 
+      wallThickness, 
+      wallHeight, 
+      { 
+        isStatic: true,
+        restitution: 0.3, // 壁の弾性
+        friction: 0.1,    // 壁の摩擦
+        render: { fillStyle: '#3f6f9f' },
+        label: 'wall'
+      }
+    );
+
+    const rightWall = Bodies.rectangle(
+      canvasSize.width - wallThickness/2, 
+      wallHeight/2, 
+      wallThickness, 
+      wallHeight, 
+      { 
+        isStatic: true,
+        restitution: 0.3, // 壁の弾性
+        friction: 0.1,    // 壁の摩擦
+        render: { fillStyle: '#3f6f9f' },
+        label: 'wall'
+      }
+    );
+
+    // 上部境界線（見えない）
+    const topBoundary = Bodies.rectangle(
+      centerX,
+      TOP_BOUNDARY,
+      canvasSize.width,
+      2,
+      {
+        isStatic: true,
+        isSensor: true, // センサーなので物理的には衝突しない
+        render: { 
+          fillStyle: 'rgba(255,0,0,0.0)', // 透明
+          lineWidth: 0
+        },
+        label: 'topBoundary'
+      }
+    );
+
+    // 初期の次のフルーツを設定
+    nextFruitRef.current = Math.floor(Math.random() * 4);
+    setNextFruitType(nextFruitRef.current);
+
+    // 実行
+    Render.run(render);
+    const runner = Runner.create();
+    Runner.run(runner, engine);
+    runnerRef.current = runner;
+
+    // ゲームオーバー判定関数
+    const checkGameOver = () => {
+      if (isGameOver) return;
+      
+      const bodies = Composite.allBodies(engine.world);
+      const fruitBodies = bodies.filter(body => body.label.startsWith('fruit-'));
+      
+      // 上部境界線よりも上にフルーツがあるか
+      const fruitsAboveBoundary = fruitBodies.some(body => {
+        // 停止していると判断する速度のしきい値
+        const isAlmostStopped = 
+          Math.abs(body.velocity.x) < 0.5 && 
+          Math.abs(body.velocity.y) < 0.5;
+        
+        // 境界線より上で、ほぼ停止している
+        return body.position.y < TOP_BOUNDARY && isAlmostStopped;
+      });
+      
+      if (fruitsAboveBoundary) {
+        // 一定時間後にゲームオーバー判定
+        if (!gameOverTimerRef.current) {
+          // ゲームオーバータイマー
+          gameOverTimerRef.current = setTimeout(() => {
+            // ゲームオーバー状態に設定
+            setIsGameOver(true);
+            
+            // エンジンを停止
+            if (runnerRef.current) {
+              Runner.stop(runnerRef.current);
+            }
+            
+            // プレビューフルーツを削除
+            if (previewFruitRef.current) {
+              Composite.remove(engine.world, previewFruitRef.current);
+              previewFruitRef.current = null;
+            }
+            
+            gameOverTimerRef.current = null;
+          }, GAME_OVER_DELAY);
+        }
+      } else {
+        // フルーツが境界線より下に下がったらタイマークリア
+        if (gameOverTimerRef.current) {
+          clearTimeout(gameOverTimerRef.current);
+          gameOverTimerRef.current = null;
+        }
+      }
+    };
+
+    // 衝突検出のイベントリスナー
+    Events.on(engine, 'collisionStart', (event) => {
+      // 全ての衝突ペアをチェック
+      event.pairs.forEach((pair) => {
+        const { bodyA, bodyB } = pair;
+        
+        // 両方がフルーツであるか確認
+        if (bodyA.label.startsWith('fruit-') && bodyB.label.startsWith('fruit-')) {
+          // フルーツインデックスが同じか確認
+          if (bodyA.fruitIndex === bodyB.fruitIndex) {
+            // 次のフルーツインデックス
+            const nextIndex = bodyA.fruitIndex + 1;
+            
+            // 最大フルーツのインデックスを超えていないか確認
+            if (nextIndex < FRUITS.length) {
+              const fruitType = FRUITS[nextIndex];
+              
+              // 新しい合体フルーツの位置（2つのフルーツの間）
+              const newX = (bodyA.position.x + bodyB.position.x) / 2;
+              const newY = (bodyA.position.y + bodyB.position.y) / 2;
+              
+              // 2つのフルーツを削除
+              Composite.remove(engine.world, [bodyA, bodyB]);
+              
+              // 次のサイズのフルーツを追加
+              const newFruit = Bodies.circle(newX, newY, fruitType.radius, {
+                restitution: 0.5, // 弾性を調整
+                friction: 0.1,    // 摩擦を調整
+                frictionAir: 0.001, // 空気抵抗
+                density: 0.001,    // 密度
+                render: { 
+                  fillStyle: fruitType.color,
+                  strokeStyle: '#000',
+                  lineWidth: 2
+                },
+                label: `fruit-${nextIndex}`,
+                fruitIndex: nextIndex
+              });
+              
+              // 速度を保持して次のフルーツに引き継ぐ
+              const avgVelocityX = (bodyA.velocity.x + bodyB.velocity.x) / 2;
+              const avgVelocityY = (bodyA.velocity.y + bodyB.velocity.y) / 2;
+              
+              Composite.add(engine.world, newFruit);
+              
+              // 合体後のフルーツに速度を設定（自然な動きに）
+              Body.setVelocity(newFruit, { 
+                x: avgVelocityX * 0.8, 
+                y: avgVelocityY * 0.8 
+              });
+              
+              // スコア加算
+              setScore(prevScore => prevScore + (nextIndex + 1) * 10);
+            }
+          }
+        }
+      });
+    });
+
+    // 毎フレームの更新
+    Events.on(engine, 'afterUpdate', () => {
+      // ゲームオーバーチェック
+      checkGameOver();
+    });
+
+    // 世界に追加
+    Composite.add(engine.world, [ground, leftWall, rightWall, topBoundary]);
+    
+    // 初期プレビューフルーツを表示
+    updatePreviewFruit(canvasSize.width / 2);
+
+    // クリーンアップ
+    return () => {
+      console.log("GameCanvas クリーンアップ");
+      isInitializedRef.current = false;
+      
+      // エンジン停止
+      if (runnerRef.current) {
+        Runner.stop(runnerRef.current);
+      }
+      if (renderRef.current) {
+        Render.stop(renderRef.current);
+      }
+      
+      // イベントリスナーのクリーンアップ
+      if (engineRef.current) {
+        Events.off(engineRef.current, 'collisionStart');
+        Events.off(engineRef.current, 'afterUpdate');
+      }
+      
+      // ゲームオーバータイマークリア
+      if (gameOverTimerRef.current) {
+        clearTimeout(gameOverTimerRef.current);
+        gameOverTimerRef.current = null;
+      }
+      
+      // DOMイベントリスナーの削除
+      if (renderRef.current && renderRef.current.canvas) {
+        renderRef.current.canvas.removeEventListener('click', handleSimpleClick);
+        renderRef.current.canvas.removeEventListener('mousedown', handleMouseDown);
+        renderRef.current.canvas.removeEventListener('mousemove', handleMouseMove);
+        renderRef.current.canvas.removeEventListener('mouseup', handleMouseUp);
+        renderRef.current.canvas.removeEventListener('touchstart', handleTouchStart);
+        renderRef.current.canvas.removeEventListener('touchmove', handleTouchMove);
+        renderRef.current.canvas.removeEventListener('touchend', handleTouchEnd);
+      }
+      window.removeEventListener('resize', updateCanvasSize);
+      
+      // キャンバス要素のクリーンアップ
+      if (renderRef.current && renderRef.current.canvas) {
+        renderRef.current.canvas.remove();
+        renderRef.current.canvas = null;
+        renderRef.current.context = null;
+      }
+      
+      // 参照のクリア
+      engineRef.current = null;
+      renderRef.current = null;
+      runnerRef.current = null;
+      previewFruitRef.current = null;
+    };
+  }, []); // 依存配列を空にして初期化は一度だけ実行
+
+  // ゲームオーバー後にハイスコアを更新してローカルストレージに保存
+  useEffect(() => {
+    if (isGameOver) {
+      if (score > highScore) {
+        setHighScore(score);
+        localStorage.setItem('suikaHighScore', score.toString());
+      }
+    }
+  }, [isGameOver]);
+
+  return (
+    <div className="game-container">
+      <div className="score-board">
+        <div className="score-display">スコア: {score}</div>
+        <div className="high-score-display">最高: {highScore}</div>
+      </div>
+      
+      <div 
+        ref={canvasRef} 
+        style={{ 
+          width: '100%', 
+          maxWidth: `${canvasSize.width}px`, 
+          margin: '0 auto',
+          touchAction: 'none', // タッチイベントでのスクロールを防止
+          position: 'relative',
+          borderRadius: '10px',
+          overflow: 'hidden'
+        }}
+      />
+      
+      <div className="next-fruit">
+        次: {FRUITS[nextFruitType].label}
+      </div>
+      
+      {isGameOver && (
+        <div className="game-over-overlay">
+          <div className="game-over-content">
+            <h2>ゲームオーバー!</h2>
+            <p>スコア: {score}</p>
+            <p>最高スコア: {highScore}</p>
+            <button className="restart-button" onClick={restartGame}>
+              もう一度プレイ
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default GameCanvas;
