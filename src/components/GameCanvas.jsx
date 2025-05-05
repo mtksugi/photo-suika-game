@@ -16,7 +16,8 @@ const FRUITS = [
 ];
 
 // 上部境界ラインの位置 (ゲームオーバー判定用)
-const TOP_BOUNDARY = 120;
+const TOP_BOUNDARY = 100;
+const INITIAL_FRUIT_POSITION = 50;
 // ゲームオーバー判定の遅延時間（ミリ秒）
 const GAME_OVER_DELAY = 500;
 
@@ -120,7 +121,7 @@ const GameCanvas = () => {
     const fruitType = FRUITS[nextFruitRef.current];
     const previewFruit = Bodies.circle(
       x, 
-      50, 
+      INITIAL_FRUIT_POSITION, 
       fruitType.radius, 
       {
         isStatic: true, // 静的で物理演算の影響を受けない
@@ -193,7 +194,7 @@ const GameCanvas = () => {
     // 現在のフルーツタイプ
     const fruitType = FRUITS[nextFruitRef.current];
     
-    const fruit = Bodies.circle(x, 50, fruitType.radius, {
+    const fruit = Bodies.circle(x, INITIAL_FRUIT_POSITION, fruitType.radius, {
       restitution: 0.5, // 弾性を調整
       friction: 0.1,    // 摩擦を調整
       frictionAir: 0.001, // 空気抵抗
@@ -297,7 +298,7 @@ const GameCanvas = () => {
       // 連続して素早くフルーツが追加されるのを防止（300ms以内）
       if (now - lastClickTime < 300) return;
       
-      handleCanvasInteraction(x, 50);
+      handleCanvasInteraction(x, INITIAL_FRUIT_POSITION);
       lastClickTime = now;
     };
 
@@ -338,7 +339,7 @@ const GameCanvas = () => {
         if (previewFruitRef.current) {
           Body.setPosition(previewFruitRef.current, {
             x: x,
-            y: 50
+            y: INITIAL_FRUIT_POSITION
           });
         } else {
           updatePreviewFruit(x);
@@ -358,7 +359,7 @@ const GameCanvas = () => {
         if (previewFruitRef.current) {
           Body.setPosition(previewFruitRef.current, {
             x: x,
-            y: 50
+            y: INITIAL_FRUIT_POSITION
           });
         }
       } else if (y < 100) {
@@ -366,7 +367,7 @@ const GameCanvas = () => {
         if (previewFruitRef.current) {
           Body.setPosition(previewFruitRef.current, {
             x: x,
-            y: 50
+            y: INITIAL_FRUIT_POSITION
           });
         } else {
           updatePreviewFruit(x);
@@ -417,7 +418,7 @@ const GameCanvas = () => {
           if (previewFruitRef.current) {
             Body.setPosition(previewFruitRef.current, {
               x: x,
-              y: 50
+              y: INITIAL_FRUIT_POSITION
             });
           } else {
             updatePreviewFruit(x);
@@ -439,7 +440,7 @@ const GameCanvas = () => {
         if (y < 100 && previewFruitRef.current) {
           Body.setPosition(previewFruitRef.current, {
             x: x,
-            y: 50
+            y: INITIAL_FRUIT_POSITION
           });
         }
       }
@@ -544,7 +545,7 @@ const GameCanvas = () => {
     );
 
     // 初期の次のフルーツを設定
-    const initialFruitIndex = Math.floor(Math.random() * 4);
+    const initialFruitIndex = 4;
     nextFruitRef.current = initialFruitIndex;
     setNextFruitType(initialFruitIndex);
 
@@ -568,8 +569,8 @@ const GameCanvas = () => {
       const fruitsAboveBoundary = fruitBodies.some(body => {
         // 停止していると判断する速度のしきい値
         const isAlmostStopped = 
-          Math.abs(body.velocity.x) < 0.5 && 
-          Math.abs(body.velocity.y) < 0.5;
+          Math.abs(body.velocity.x) < 0.2 && 
+          Math.abs(body.velocity.y) < 0.2;
         
         // 境界線より上で、ほぼ停止している
         return body.position.y < TOP_BOUNDARY && isAlmostStopped;
