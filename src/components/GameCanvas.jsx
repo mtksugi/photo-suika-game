@@ -39,15 +39,8 @@ const GameCanvas = () => {
 
   // ゲーム開始時処理: 10種へのテクスチャマッピング
   const startGame = useCallback(() => {
-    let textures = [...uploadedTextures];
-    if (textures.length < FRUITS.length) {
-      const arr = [];
-      for (let i = 0; i < FRUITS.length; i++) arr.push(textures[i % textures.length]);
-      textures = arr;
-    } else {
-      textures = textures.slice(0, FRUITS.length).sort(() => Math.random() - 0.5);
-    }
-    setFruitTextures(textures);
+    // uploadedTexturesは既に順序付けられているため、そのまま使用
+    setFruitTextures(uploadedTextures);
     setHasStarted(true);
   }, [uploadedTextures]);
 

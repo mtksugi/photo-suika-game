@@ -131,3 +131,62 @@ button:focus-visible {
   line-height: 18px;
   font-size: 12px;
 }
+
+/* フルーツマッピング表示のスタイル */
+.fruit-mapping-container {
+  margin-top: 20px;
+  width: 100%;
+  max-width: 500px;
+}
+
+.mapping-title {
+  font-size: 1.2rem;
+  color: #3f6f9f;
+  margin-bottom: 12px;
+  text-align: center;
+}
+
+.fruit-mapping-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  padding: 0 10px;
+}
+
+.fruit-mapping-item {
+  position: relative;
+  width: 70px;
+  height: 70px;
+  margin-bottom: 10px;
+}
+
+.mapping-image {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #3f6f9f;
+}
+
+.fruit-label {
+  position: absolute;
+  bottom: -5px;
+  right: -5px;
+  background-color: #3f6f9f;
+  color: white;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 0.9rem;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+}
+
+.fruit-number {
+  display: inline-block;
+  line-height: 1;
+}
