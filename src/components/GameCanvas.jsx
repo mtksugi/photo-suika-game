@@ -20,6 +20,8 @@ const TOP_BOUNDARY = 100;
 const INITIAL_FRUIT_POSITION = 50;
 // ゲームオーバー判定の遅延時間（ミリ秒）
 const GAME_OVER_DELAY = 500;
+// 次のフルーツに設定できるレベル
+const NEXT_FRUIT_LEVEL = 4;
 
 const GameCanvas = () => {
   const canvasRef = useRef(null);
@@ -178,7 +180,7 @@ const GameCanvas = () => {
     }
 
     // 次のフルーツをリセット
-    nextFruitRef.current = Math.floor(Math.random() * 4);
+    nextFruitRef.current = Math.floor(Math.random() * NEXT_FRUIT_LEVEL);
     setNextFruitType(nextFruitRef.current);
 
     // プレビューを再表示
@@ -211,7 +213,7 @@ const GameCanvas = () => {
     }
     
     // 次のフルーツをセット
-    nextFruitRef.current = Math.floor(Math.random() * 4);
+    nextFruitRef.current = Math.floor(Math.random() * NEXT_FRUIT_LEVEL);
     setNextFruitType(nextFruitRef.current);
     
     // 新しいフルーツを追加
@@ -546,7 +548,7 @@ const GameCanvas = () => {
     );
 
     // 初期の次のフルーツを設定
-    const initialFruitIndex = 4;
+    const initialFruitIndex = Math.floor(Math.random() * NEXT_FRUIT_LEVEL);
     nextFruitRef.current = initialFruitIndex;
     setNextFruitType(initialFruitIndex);
 
@@ -610,9 +612,17 @@ const GameCanvas = () => {
 
     // 衝突検出のイベントリスナー
     Events.on(engine, 'collisionStart', (event) => {
+      // 既に処理済みのボディを追跡するセット
+      const processedBodies = new Set();
+      
       // 全ての衝突ペアをチェック
       event.pairs.forEach((pair) => {
         const { bodyA, bodyB } = pair;
+        
+        // 既に処理済みのボディはスキップ
+        if (processedBodies.has(bodyA.id) || processedBodies.has(bodyB.id)) {
+          return;
+        }
         
         // 両方がフルーツであるか確認
         if (bodyA.label.startsWith('fruit-') && bodyB.label.startsWith('fruit-')) {
@@ -623,6 +633,10 @@ const GameCanvas = () => {
             
             // 最大フルーツのインデックスを超えていないか確認
             if (nextIndex < FRUITS.length) {
+              // 処理済みにマーク
+              processedBodies.add(bodyA.id);
+              processedBodies.add(bodyB.id);
+              
               const fruitType = FRUITS[nextIndex];
               
               // 新しい合体フルーツの位置（2つのフルーツの間）
