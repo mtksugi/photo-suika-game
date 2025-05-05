@@ -152,6 +152,7 @@ button:focus-visible {
   justify-content: center;
   gap: 12px;
   padding: 0 10px;
+  margin-bottom: 20px;
 }
 
 .fruit-mapping-item {
@@ -210,5 +211,19 @@ button:focus-visible {
 @media (max-width: 768px) {
   .fruit-mapping-item {
     margin: 5px;
+  }
+}
+
+/* スマホでのレイアウト調整 */
+@media (max-width: 480px) {
+  .fruit-mapping-list {
+    gap: 8px;
+    padding: 0 5px;
+    margin-bottom: 20px;
+  }
+  
+  .fruit-mapping-item {
+    width: 60px;
+    height: 60px;
   }
 }
