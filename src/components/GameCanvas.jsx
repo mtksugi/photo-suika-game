@@ -31,11 +31,36 @@ const GameCanvas = () => {
   const [isGameOver, setIsGameOver] = useState(false);
   const [nextFruitType, setNextFruitType] = useState(0);
   // ゲーム開始フラグとアップロード画像管理
-  const [hasStarted, setHasStarted] = useState(false);
-  const [uploadedTextures, setUploadedTextures] = useState([]);
-  const [fruitTextures, setFruitTextures] = useState([]);
+  const [hasStarted, setHasStarted] = useState(() => {
+    return localStorage.getItem('gameStarted') === 'true';
+  });
+  const [uploadedTextures, setUploadedTextures] = useState(() => {
+    const saved = localStorage.getItem('uploadedTextures');
+    return saved ? JSON.parse(saved) : [];
+  });
+  const [fruitTextures, setFruitTextures] = useState(() => {
+    const saved = localStorage.getItem('fruitTextures');
+    return saved ? JSON.parse(saved) : [];
+  });
   // フルーツ操作可能な高さ（計算値）
   const [dropZoneHeight, setDropZoneHeight] = useState(600 * FRUIT_DROP_ZONE_RATIO);
+
+  // visibilitychangeイベントを監視して状態を保存
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        localStorage.setItem('gameStarted', hasStarted);
+        localStorage.setItem('uploadedTextures', JSON.stringify(uploadedTextures));
+        localStorage.setItem('fruitTextures', JSON.stringify(fruitTextures));
+      }
+    };
+    
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [hasStarted, uploadedTextures]);
 
   // ゲーム開始時処理: 10種へのテクスチャマッピング
   const startGame = useCallback((textures) => {
@@ -699,6 +724,35 @@ const GameCanvas = () => {
     }
   }, [isGameOver]);
 
+  // 写真選択画面に戻る関数を追加
+  const resetToPhotoUpload = useCallback(() => {
+    // ゲーム状態をリセット
+    setHasStarted(false);
+    
+    // 必要に応じて他の状態もリセット
+    setScore(0);
+    setIsGameOver(false);
+    
+    // ゲームエンジン関連のクリーンアップ
+    if (engineRef.current) {
+      const { Composite, Runner } = Matter;
+      
+      // タイマーをクリア
+      if (gameOverTimerRef.current) {
+        clearTimeout(gameOverTimerRef.current);
+        gameOverTimerRef.current = null;
+      }
+      
+      // エンジンが動いている場合は停止
+      if (runnerRef.current) {
+        Runner.stop(runnerRef.current);
+      }
+      
+      // エンジンをリセット
+      isInitializedRef.current = false;
+    }
+  }, []);
+
   // ゲーム開始前のアップロードUI
   if (!hasStarted) {
     return (
@@ -717,12 +771,20 @@ const GameCanvas = () => {
           <div className="score-display">スコア: {score}</div>
           <div className="high-score-display">最高: {highScore}</div>
         </div>
-        <button 
-          className="replay-button" 
-          onClick={restartGame}
-        >
-          リプレイ
-        </button>
+        <div className="button-group">
+          <button 
+            className="photo-button" 
+            onClick={resetToPhotoUpload}
+          >
+            写真選択
+          </button>
+          <button 
+            className="replay-button" 
+            onClick={restartGame}
+          >
+            リプレイ
+          </button>
+        </div>
       </div>
       
       <div 

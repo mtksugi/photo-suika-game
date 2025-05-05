@@ -45,7 +45,7 @@ main {
   padding: 0 10px;
 }
 
-.score-group {
+.score-group, .button-group {
   display: flex;
   gap: 15px;
 }
@@ -123,7 +123,7 @@ main {
   background-color: #2980b9;
 }
 
-.replay-button {
+.replay-button, .photo-button {
   padding: 4px 12px;
   font-size: 0.9rem;
   background-color: #3498db;
@@ -135,11 +135,11 @@ main {
   outline: none;
 }
 
-.replay-button:hover {
+.replay-button:hover, .photo-button:hover {
   background-color: #2980b9;
 }
 
-.replay-button:focus {
+.replay-button:focus, .photo-button:focus {
   outline: none;
   box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.4);
 }
@@ -260,6 +260,139 @@ main {
   overflow: hidden;
 }
 
+.upload-instructions {
+  margin-top: 16px;
+}
+
+.upload-instruction-main {
+  margin-bottom: 16px;
+}
+
+.upload-instruction-details {
+  font-size: 0.9rem;
+  color: #555;
+  line-height: 1.4;
+  text-align: left;
+  padding-left: 10px;
+}
+
+.upload-instruction-details p {
+  margin: 6px 0;
+  display: flex;
+  align-items: center;
+}
+
+.instruction-point {
+  color: #3f6f9f;
+  font-weight: bold;
+  margin-right: 6px;
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  background-color: #3f6f9f;
+  color: white;
+  border-radius: 50%;
+  text-align: center;
+  line-height: 18px;
+  font-size: 12px;
+}
+
+/* フルーツマッピング表示のスタイル */
+.fruit-mapping-container {
+  margin-top: 20px;
+  width: 100%;
+  max-width: 500px;
+}
+
+.mapping-title {
+  font-size: 1.2rem;
+  color: #3f6f9f;
+  margin-bottom: 12px;
+  text-align: center;
+}
+
+.fruit-mapping-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  padding: 0 10px;
+  margin-bottom: 20px;
+}
+
+.fruit-mapping-item {
+  cursor: grab;
+  transition: opacity 0.2s;
+  position: relative;
+  width: 70px;
+  height: 70px;
+  margin-bottom: 10px;
+  user-select: none;
+  touch-action: none;
+}
+
+.fruit-mapping-item.dragging {
+  opacity: 0.4;
+}
+
+.mapping-image {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #3f6f9f;
+}
+
+.fruit-label {
+  position: absolute;
+  bottom: -5px;
+  right: -5px;
+  background-color: #3f6f9f;
+  color: white;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 0.9rem;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+}
+
+.fruit-number {
+  display: inline-block;
+  line-height: 1;
+}
+
+.mapping-instructions {
+  text-align: center;
+  margin-bottom: 1rem;
+  color: #666;
+  font-size: 0.9rem;
+}
+
+/* タッチ操作のためのスタイル調整 */
+@media (max-width: 768px) {
+  .fruit-mapping-item {
+    margin: 5px;
+  }
+}
+
+/* スマホでのレイアウト調整 */
+@media (max-width: 480px) {
+  .fruit-mapping-list {
+    gap: 8px;
+    padding: 0 5px;
+    margin-bottom: 20px;
+  }
+  
+  .fruit-mapping-item {
+    width: 60px;
+    height: 60px;
+  }
+}
+
 /* スマホサイズ対応 */
 @media (max-width: 480px) {
   .App-header {
@@ -274,7 +407,7 @@ main {
     padding: 5px 0;
   }
   
-  .score-group {
+  .score-group, .button-group {
     gap: 8px;
   }
   
