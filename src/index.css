@@ -155,10 +155,18 @@ button:focus-visible {
 }
 
 .fruit-mapping-item {
+  cursor: grab;
+  transition: opacity 0.2s;
   position: relative;
   width: 70px;
   height: 70px;
   margin-bottom: 10px;
+  user-select: none;
+  touch-action: none;
+}
+
+.fruit-mapping-item.dragging {
+  opacity: 0.4;
 }
 
 .mapping-image {
@@ -189,4 +197,18 @@ button:focus-visible {
 .fruit-number {
   display: inline-block;
   line-height: 1;
+}
+
+.mapping-instructions {
+  text-align: center;
+  margin-bottom: 1rem;
+  color: #666;
+  font-size: 0.9rem;
+}
+
+/* タッチ操作のためのスタイル調整 */
+@media (max-width: 768px) {
+  .fruit-mapping-item {
+    margin: 5px;
+  }
 }

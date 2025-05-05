@@ -38,9 +38,11 @@ const GameCanvas = () => {
   const [dropZoneHeight, setDropZoneHeight] = useState(600 * FRUIT_DROP_ZONE_RATIO);
 
   // ゲーム開始時処理: 10種へのテクスチャマッピング
-  const startGame = useCallback(() => {
-    // uploadedTexturesは既に順序付けられているため、そのまま使用
-    setFruitTextures(uploadedTextures);
+  const startGame = useCallback((textures) => {
+    // 引数からテクスチャが渡された場合はそれを使用し、
+    // そうでない場合は現在のuploadedTexturesを使用
+    const textureToUse = textures || uploadedTextures;
+    setFruitTextures(textureToUse);
     setHasStarted(true);
   }, [uploadedTextures]);
 

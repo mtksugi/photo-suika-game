@@ -1,9 +1,19 @@
-import { useCallback, useState, useEffect } from 'react';
+import { useCallback, useState, useEffect, useRef } from 'react';
 import { FRUITS } from '../utils/constants';
 
 const PhotoUpload = ({ uploadedTextures, setUploadedTextures, startGame }) => {
   // 写真とフルーツラベルのマッピング
   const [fruitMapping, setFruitMapping] = useState([]);
+  // ドラッグ中のアイテムを追跡
+  const [draggedItem, setDraggedItem] = useState(null);
+
+  // ドラッグ用の追加状態
+  const [dragPosition, setDragPosition] = useState({ x: 0, y: 0 });
+  const [startPosition, setStartPosition] = useState({ x: 0, y: 0 });
+  // ドロップ先の要素を保持
+  const [dropTarget, setDropTarget] = useState(null);
+  const ghostRef = useRef(null);
+  const itemRefs = useRef({});
 
   // 画像を円形にクロップしてDataURL化
   const loadAndCropImage = (file) => new Promise((resolve, reject) => {
@@ -96,6 +106,181 @@ const PhotoUpload = ({ uploadedTextures, setUploadedTextures, startGame }) => {
     });
   }, [setUploadedTextures]);
 
+  // ドラッグ開始時のハンドラ（マウス用）
+  const handleMouseDown = (e, index) => {
+    // ドラッグを開始
+    setDraggedItem(index);
+    
+    // 初期位置を記録
+    const clientX = e.clientX;
+    const clientY = e.clientY;
+    setStartPosition({ x: clientX, y: clientY });
+    
+    // ゴースト要素を作成
+    createGhost(itemRefs.current[index], clientX, clientY);
+    
+    // グローバルイベントを設定
+    document.addEventListener('mousemove', handleMouseMove);
+    document.addEventListener('mouseup', handleMouseUp);
+    
+    e.preventDefault();
+  };
+  
+  // マウス移動時のハンドラ
+  const handleMouseMove = (e) => {
+    if (draggedItem === null) return;
+    
+    // ゴースト要素を移動
+    moveGhost(e.clientX, e.clientY);
+    
+    // ドロップ先を検出（ただし入れ替えは行わない）
+    findDropTarget(e.clientX, e.clientY);
+  };
+  
+  // マウスアップ時のハンドラ
+  const handleMouseUp = () => {
+    // ドロップターゲットが設定されていれば入れ替え
+    if (dropTarget !== null && draggedItem !== null) {
+      swapItems(draggedItem, dropTarget);
+    }
+    
+    // ゴースト要素を削除
+    removeGhost();
+    
+    // 状態をリセット
+    setDraggedItem(null);
+    setDropTarget(null);
+    
+    // グローバルイベントを削除
+    document.removeEventListener('mousemove', handleMouseMove);
+    document.removeEventListener('mouseup', handleMouseUp);
+  };
+  
+  // タッチ開始時のハンドラ
+  const handleTouchStart = (e, index) => {
+    const touch = e.touches[0];
+    setDraggedItem(index);
+    setStartPosition({ x: touch.clientX, y: touch.clientY });
+    
+    // ゴースト要素を作成
+    createGhost(itemRefs.current[index], touch.clientX, touch.clientY);
+    
+    e.preventDefault();
+  };
+  
+  // タッチ移動時のハンドラ
+  const handleTouchMove = (e) => {
+    if (draggedItem === null) return;
+    
+    const touch = e.touches[0];
+    
+    // ゴースト要素を移動
+    moveGhost(touch.clientX, touch.clientY);
+    
+    // ドロップ先を検出（ただし入れ替えは行わない）
+    findDropTarget(touch.clientX, touch.clientY);
+    
+    e.preventDefault();
+  };
+  
+  // タッチ終了時のハンドラ
+  const handleTouchEnd = () => {
+    // ドロップターゲットが設定されていれば入れ替え
+    if (dropTarget !== null && draggedItem !== null) {
+      swapItems(draggedItem, dropTarget);
+    }
+    
+    // ゴースト要素を削除
+    removeGhost();
+    
+    // 状態をリセット
+    setDraggedItem(null);
+    setDropTarget(null);
+  };
+  
+  // ゴースト要素を作成する関数
+  const createGhost = (element, x, y) => {
+    // 既存のゴーストを削除
+    removeGhost();
+    
+    // 要素のクローンを作成
+    const rect = element.getBoundingClientRect();
+    const ghost = element.cloneNode(true);
+    
+    // スタイル設定
+    Object.assign(ghost.style, {
+      position: 'fixed',
+      top: `${rect.top}px`,
+      left: `${rect.left}px`,
+      width: `${rect.width}px`,
+      height: `${rect.height}px`,
+      zIndex: 1000,
+      opacity: 0.8,
+      transform: 'scale(1.05)',
+      transition: 'transform 0.1s ease',
+      pointerEvents: 'none',
+      boxShadow: '0 5px 15px rgba(0, 0, 0, 0.3)'
+    });
+    
+    // bodyに追加
+    document.body.appendChild(ghost);
+    ghostRef.current = ghost;
+    setDragPosition({ x, y });
+  };
+  
+  // ゴースト要素を移動する関数
+  const moveGhost = (x, y) => {
+    if (!ghostRef.current) return;
+    
+    const dx = x - startPosition.x;
+    const dy = y - startPosition.y;
+    
+    ghostRef.current.style.transform = `translate(${dx}px, ${dy}px) scale(1.05)`;
+    setDragPosition({ x, y });
+  };
+  
+  // ゴースト要素を削除する関数
+  const removeGhost = () => {
+    if (ghostRef.current) {
+      document.body.removeChild(ghostRef.current);
+      ghostRef.current = null;
+    }
+  };
+  
+  // ドロップ先を検出する関数（入れ替えは行わない）
+  const findDropTarget = (x, y) => {
+    const elements = document.elementsFromPoint(x, y);
+    
+    // フルーツマッピングアイテムを検索
+    const targetElement = elements.find(el => 
+      el.classList.contains('fruit-mapping-item') && 
+      el.dataset.fruitIndex !== undefined &&
+      parseInt(el.dataset.fruitIndex) !== draggedItem
+    );
+    
+    if (targetElement) {
+      const targetIndex = parseInt(targetElement.dataset.fruitIndex);
+      setDropTarget(targetIndex);
+    } else {
+      setDropTarget(null);
+    }
+  };
+
+  // アイテムを入れ替える関数
+  const swapItems = (sourceIndex, targetIndex) => {
+    // 入れ替え処理
+    const newMapping = [...fruitMapping];
+    const dragItem = newMapping[sourceIndex];
+    const targetItem = newMapping[targetIndex];
+    
+    // フルーツインデックスを直接入れ替え
+    const tempIndex = dragItem.fruitIndex;
+    dragItem.fruitIndex = targetItem.fruitIndex;
+    targetItem.fruitIndex = tempIndex;
+    
+    setFruitMapping(newMapping);
+  };
+
   // ゲーム開始前に調整済みのテクスチャをGameCanvasに渡す
   const handleStartGame = () => {
     // フルーツマッピングに基づいてテクスチャを準備
@@ -116,7 +301,7 @@ const PhotoUpload = ({ uploadedTextures, setUploadedTextures, startGame }) => {
     
     // テクスチャを設定してゲーム開始
     setUploadedTextures(preparedTextures);
-    startGame();
+    startGame(preparedTextures);
   };
 
   return (
@@ -156,6 +341,7 @@ const PhotoUpload = ({ uploadedTextures, setUploadedTextures, startGame }) => {
       {fruitMapping.length > 0 && (
         <div className="fruit-mapping-container">
           <h3 className="mapping-title">フルーツへの割り当て</h3>
+          <p className="mapping-instructions"><span className="instruction-point">★</span>長押ししながらドラッグすると入れ替えられるよ</p>
           <div className="fruit-mapping-list">
             {Array.from({ length: FRUITS.length }).map((_, fruitIndex) => {
               // 該当するフルーツインデックスのマッピングを探す
@@ -164,9 +350,26 @@ const PhotoUpload = ({ uploadedTextures, setUploadedTextures, startGame }) => {
               // マッピングが見つからない場合はスキップ
               if (!mappedItem) return null;
               
+              // マッピングが見つかった場合、そのインデックスを取得
+              const itemIndex = fruitMapping.indexOf(mappedItem);
+              
               return (
-                <div key={fruitIndex} className="fruit-mapping-item">
-                  <img src={mappedItem.texture} alt={`fruit-${fruitIndex}`} className="mapping-image" />
+                <div 
+                  key={fruitIndex} 
+                  className={`fruit-mapping-item ${draggedItem === itemIndex ? 'dragging' : ''}`}
+                  data-fruit-index={itemIndex}
+                  ref={el => itemRefs.current[itemIndex] = el}
+                  onMouseDown={(e) => handleMouseDown(e, itemIndex)}
+                  onTouchStart={(e) => handleTouchStart(e, itemIndex)}
+                  onTouchMove={handleTouchMove}
+                  onTouchEnd={handleTouchEnd}
+                >
+                  <img 
+                    src={mappedItem.texture} 
+                    alt={`fruit-${fruitIndex}`} 
+                    className="mapping-image" 
+                    draggable="false"
+                  />
                   <div className="fruit-label">
                     <span className="fruit-number">{FRUITS[fruitIndex].label}</span>
                   </div>
