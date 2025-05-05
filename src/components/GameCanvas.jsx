@@ -1,33 +1,15 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import Matter from 'matter-js';
-
-// フルーツタイプの定義
-const FRUITS = [
-  { radius: 15, color: '#FF7F7F', label: '1', next: 1 }, // チェリー
-  { radius: 22, color: '#FFBF7F', label: '2', next: 2 }, // イチゴ
-  { radius: 30, color: '#FFFF7F', label: '3', next: 3 }, // ぶどう
-  { radius: 40, color: '#BFFF7F', label: '4', next: 4 }, // キウイ
-  { radius: 50, color: '#7FFF7F', label: '5', next: 5 }, // みかん
-  { radius: 60, color: '#7FFFFF', label: '6', next: 6 }, // りんご
-  { radius: 70, color: '#7FBFFF', label: '7', next: 7 }, // パイナップル
-  { radius: 80, color: '#7F7FFF', label: '8', next: 8 }, // メロン
-  { radius: 90, color: '#FF7FFF', label: '9', next: 9 }, // すいか
-  { radius: 100, color: '#FFFF00', label: '10', next: null }, // 最大フルーツ
-];
-
-// 上部境界ラインの位置 (ゲームオーバー判定用)
-const TOP_BOUNDARY = 100;
-// フルーツ操作エリアの割合（キャンバスの高さに対する比率）
-const FRUIT_DROP_ZONE_RATIO = 0.8;
-
-// UIのための上下のマージン
-const UI_MARGIN = 100;
-// フルーツの初期位置
-const INITIAL_FRUIT_POSITION = 50;
-// ゲームオーバー判定の遅延時間（ミリ秒）
-const GAME_OVER_DELAY = 500;
-// 次のフルーツに設定できるレベル
-const NEXT_FRUIT_LEVEL = 4;
+import PhotoUpload from './PhotoUpload';
+import { 
+  FRUITS, 
+  TOP_BOUNDARY, 
+  FRUIT_DROP_ZONE_RATIO, 
+  UI_MARGIN, 
+  INITIAL_FRUIT_POSITION, 
+  GAME_OVER_DELAY, 
+  NEXT_FRUIT_LEVEL 
+} from '../utils/constants';
 
 const GameCanvas = () => {
   const canvasRef = useRef(null);
@@ -54,41 +36,6 @@ const GameCanvas = () => {
   const [fruitTextures, setFruitTextures] = useState([]);
   // フルーツ操作可能な高さ（計算値）
   const [dropZoneHeight, setDropZoneHeight] = useState(600 * FRUIT_DROP_ZONE_RATIO);
-
-  // 画像を円形にクロップしてDataURL化
-  const loadAndCropImage = (file) => new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        const size = 200;
-        canvas.width = size;
-        canvas.height = size;
-        const ctx = canvas.getContext('2d');
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(size/2, size/2, size/2, 0, Math.PI*2);
-        ctx.clip();
-        const scale = Math.max(size / img.width, size / img.height);
-        const w = img.width * scale;
-        const h = img.height * scale;
-        ctx.drawImage(img, (size - w)/2, (size - h)/2, w, h);
-        ctx.restore();
-        resolve(canvas.toDataURL('image/png'));
-      };
-      img.onerror = reject;
-      img.src = reader.result;
-    };
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-
-  // ファイル選択時ハンドラ
-  const handleFileChange = useCallback((e) => {
-    const files = Array.from(e.target.files);
-    Promise.all(files.map(loadAndCropImage)).then(setUploadedTextures);
-  }, []);
 
   // ゲーム開始時処理: 10種へのテクスチャマッピング
   const startGame = useCallback(() => {
@@ -760,46 +707,11 @@ const GameCanvas = () => {
   // ゲーム開始前のアップロードUI
   if (!hasStarted) {
     return (
-      <div className="upload-container">
-        <div className="upload-header">
-          推しでスイカゲーム
-        </div>
-        <h2 className="upload-title">フルーツにしたい写真を<br />アップロード</h2>
-        <div className="file-input-container">
-          <input 
-            type="file" 
-            id="file-upload" 
-            accept="image/*" 
-            multiple 
-            onChange={handleFileChange} 
-            className="file-input" 
-          />
-          <label htmlFor="file-upload" className="file-input-label">
-            写真を選択
-          </label>
-          <div className="file-input-text">
-            {uploadedTextures.length > 0 
-              ? `${uploadedTextures.length}枚の写真が選択されました` 
-              : "写真ファイルを選択してください"}
-          </div>
-        </div>
-        
-        {uploadedTextures.length > 0 && (
-          <div className="preview-list">
-            {uploadedTextures.map((tex, idx) => (
-              <img key={idx} src={tex} alt={`preview-${idx}`} className="preview-image" />
-            ))}
-          </div>
-        )}
-        
-        <button 
-          disabled={uploadedTextures.length === 0} 
-          onClick={startGame}
-          className="start-button"
-        >
-          ゲーム開始
-        </button>
-      </div>
+      <PhotoUpload 
+        uploadedTextures={uploadedTextures}
+        setUploadedTextures={setUploadedTextures}
+        startGame={startGame}
+      />
     );
   }
 
