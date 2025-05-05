@@ -17,6 +17,12 @@ const FRUITS = [
 
 // 上部境界ラインの位置 (ゲームオーバー判定用)
 const TOP_BOUNDARY = 100;
+// フルーツ操作エリアの割合（キャンバスの高さに対する比率）
+const FRUIT_DROP_ZONE_RATIO = 0.8;
+
+// UIのための上下のマージン
+const UI_MARGIN = 100;
+// フルーツの初期位置
 const INITIAL_FRUIT_POSITION = 50;
 // ゲームオーバー判定の遅延時間（ミリ秒）
 const GAME_OVER_DELAY = 500;
@@ -46,6 +52,8 @@ const GameCanvas = () => {
   const [hasStarted, setHasStarted] = useState(false);
   const [uploadedTextures, setUploadedTextures] = useState([]);
   const [fruitTextures, setFruitTextures] = useState([]);
+  // フルーツ操作可能な高さ（計算値）
+  const [dropZoneHeight, setDropZoneHeight] = useState(600 * FRUIT_DROP_ZONE_RATIO);
 
   // 画像を円形にクロップしてDataURL化
   const loadAndCropImage = (file) => new Promise((resolve, reject) => {
@@ -230,10 +238,10 @@ const GameCanvas = () => {
 
   // キャンバス上部のクリック/タップ処理
   const handleCanvasInteraction = useCallback((x, y) => {
-    if (y < 100 && !isGameOver) {
+    if (y < dropZoneHeight && !isGameOver) {
       addFruit(x);
     }
-  }, [addFruit, isGameOver]);
+  }, [addFruit, isGameOver, dropZoneHeight]);
 
   useEffect(() => {
     if (!hasStarted) return;
@@ -256,9 +264,11 @@ const GameCanvas = () => {
       // スマホ向けに幅を調整（最大幅400px）
       const width = Math.min(window.innerWidth - 20, 400);
       // 高さは幅の1.5倍で縦長に
-      const height = Math.min(window.innerHeight - 100, width * 1.5); 
+      const height = Math.min(window.innerHeight - UI_MARGIN, width * 1.5); 
       
       setCanvasSize({ width, height });
+      // ドロップゾーンの高さを更新
+      setDropZoneHeight(height * FRUIT_DROP_ZONE_RATIO);
       
       // レンダラーが存在する場合はサイズを更新
       if (renderRef.current) {
@@ -320,7 +330,7 @@ const GameCanvas = () => {
       const x = event.clientX - rect.left;
       const y = event.clientY - rect.top;
       
-      if (y < 100) {
+      if (y < dropZoneHeight) {
         addFruitAt(x);
       }
     };
@@ -333,7 +343,7 @@ const GameCanvas = () => {
       const x = event.clientX - rect.left;
       const y = event.clientY - rect.top;
       
-      if (y < 100) {
+      if (y < dropZoneHeight) {
         isDragging = true;
         dragStartPosition = { x, y };
         
@@ -357,14 +367,14 @@ const GameCanvas = () => {
       const y = event.clientY - rect.top;
       
       // ドラッグ中なら位置を更新
-      if (isDragging && y < 100) {
+      if (isDragging && y < dropZoneHeight) {
         if (previewFruitRef.current) {
           Body.setPosition(previewFruitRef.current, {
             x: x,
             y: INITIAL_FRUIT_POSITION
           });
         }
-      } else if (y < 100) {
+      } else if (y < dropZoneHeight) {
         // 上部にマウスがある場合はプレビュー表示
         if (previewFruitRef.current) {
           Body.setPosition(previewFruitRef.current, {
@@ -412,7 +422,7 @@ const GameCanvas = () => {
         const x = event.touches[0].clientX - rect.left;
         const y = event.touches[0].clientY - rect.top;
         
-        if (y < 100) {
+        if (y < dropZoneHeight) {
           isDragging = true;
           dragStartPosition = { x, y };
           
@@ -439,7 +449,7 @@ const GameCanvas = () => {
         const x = event.touches[0].clientX - rect.left;
         const y = event.touches[0].clientY - rect.top;
         
-        if (y < 100 && previewFruitRef.current) {
+        if (y < dropZoneHeight && previewFruitRef.current) {
           Body.setPosition(previewFruitRef.current, {
             x: x,
             y: INITIAL_FRUIT_POSITION
