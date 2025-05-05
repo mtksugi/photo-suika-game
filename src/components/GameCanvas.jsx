@@ -527,18 +527,19 @@ const GameCanvas = () => {
       }
     );
 
-    // 上部境界線（見えない）
+    // 上部境界線
     const topBoundary = Bodies.rectangle(
       centerX,
       TOP_BOUNDARY,
       canvasSize.width,
-      2,
+      1,
       {
         isStatic: true,
         isSensor: true, // センサーなので物理的には衝突しない
         render: { 
-          fillStyle: 'rgba(255,0,0,0.0)', // 透明
-          lineWidth: 0
+          fillStyle: 'rgba(255,0,0,0.2)',   // 赤色で不透明度を上げる
+          strokeStyle: 'rgba(255,0,0,0.2)', // 輪郭も赤色で、さらに不透明に
+          lineWidth: 1
         },
         label: 'topBoundary'
       }
