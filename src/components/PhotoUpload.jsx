@@ -59,13 +59,15 @@ const PhotoUpload = ({ uploadedTextures, setUploadedTextures, startGame }) => {
             ? `${uploadedTextures.length}枚の写真が選択されました` 
             : "写真を選択してください"}
         </div>
-        <div className="upload-instructions">
-          <p className="upload-instruction-main">写真は10枚まで使えるよ！</p>
-          <div className="upload-instruction-details">
-            <p><span className="instruction-point">★</span>10枚より少ないとき：同じ写真を使って10枚にするよ</p>
-            <p><span className="instruction-point">★</span>10枚より多いとき：ランダムで10枚選ぶよ</p>
+        {uploadedTextures.length == 0 && (
+          <div className="upload-instructions">
+            <p className="upload-instruction-main">写真は10枚まで使えるよ！</p>
+            <div className="upload-instruction-details">
+              <p><span className="instruction-point">★</span>10枚より少ないとき：同じ写真を使って10枚にするよ</p>
+              <p><span className="instruction-point">★</span>10枚より多いとき：ランダムで10枚選ぶよ</p>
+            </div>
           </div>
-        </div>
+        )}
       </div>
       
       {uploadedTextures.length > 0 && (
