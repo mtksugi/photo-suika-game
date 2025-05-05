@@ -22,13 +22,20 @@ const GameCanvas = () => {
   const isInitializedRef = useRef(false); // 初期化済みフラグ
   
   const [canvasSize, setCanvasSize] = useState({ width: 400, height: 600 });
-  const [score, setScore] = useState(0);
+  const [score, setScore] = useState(() => {
+    // localStorageからスコアを取得
+    const savedScore = localStorage.getItem('currentScore');
+    return savedScore ? parseInt(savedScore, 10) : 0;
+  });
   const [highScore, setHighScore] = useState(() => {
     // localStorageから高得点を取得
     const saved = localStorage.getItem('suikaHighScore');
     return saved ? parseInt(saved, 10) : 0;
   });
-  const [isGameOver, setIsGameOver] = useState(false);
+  const [isGameOver, setIsGameOver] = useState(() => {
+    // localStorageからゲームオーバー状態を取得
+    return localStorage.getItem('isGameOver') === 'true';
+  });
   const [nextFruitType, setNextFruitType] = useState(0);
   // ゲーム開始フラグとアップロード画像管理
   const [hasStarted, setHasStarted] = useState(() => {
@@ -52,6 +59,31 @@ const GameCanvas = () => {
         localStorage.setItem('gameStarted', hasStarted);
         localStorage.setItem('uploadedTextures', JSON.stringify(uploadedTextures));
         localStorage.setItem('fruitTextures', JSON.stringify(fruitTextures));
+        
+        // 追加：現在のスコアとゲーム状態を保存
+        localStorage.setItem('currentScore', score.toString());
+        localStorage.setItem('isGameOver', isGameOver.toString());
+        
+        // エンジンが存在する場合、フルーツの状態も保存
+        if (engineRef.current) {
+          try {
+            const { Composite } = Matter;
+            const bodies = Composite.allBodies(engineRef.current.world);
+            const fruitsData = bodies
+              .filter(body => body.label.startsWith('fruit-'))
+              .map(body => ({
+                x: body.position.x,
+                y: body.position.y,
+                fruitIndex: body.fruitIndex,
+                vx: body.velocity.x,
+                vy: body.velocity.y
+              }));
+            
+            localStorage.setItem('fruitsData', JSON.stringify(fruitsData));
+          } catch (error) {
+            console.error('フルーツデータの保存に失敗:', error);
+          }
+        }
       }
     };
     
@@ -60,7 +92,7 @@ const GameCanvas = () => {
     return () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [hasStarted, uploadedTextures]);
+  }, [hasStarted, uploadedTextures, fruitTextures, score, isGameOver]);
 
   // ゲーム開始時処理: 10種へのテクスチャマッピング
   const startGame = useCallback((textures) => {
@@ -123,6 +155,11 @@ const GameCanvas = () => {
     
     // ゲームオーバー状態を解除
     setIsGameOver(false);
+    
+    // ゲーム状態をlocalStorageからクリア
+    localStorage.setItem('currentScore', '0');
+    localStorage.setItem('isGameOver', 'false');
+    localStorage.removeItem('fruitsData');
     
     // タイマーをクリア
     if (gameOverTimerRef.current) {
@@ -538,6 +575,46 @@ const GameCanvas = () => {
     Runner.run(runner, engine);
     runnerRef.current = runner;
 
+    // 世界に追加
+    Composite.add(engine.world, [ground, leftWall, rightWall, topBoundary]);
+    
+    // 保存されたフルーツデータがあれば復元
+    const savedFruitsData = localStorage.getItem('fruitsData');
+    if (savedFruitsData && !isGameOver) {
+      try {
+        const fruitsData = JSON.parse(savedFruitsData);
+        
+        // 保存されていたフルーツデータをもとにフルーツを復元
+        fruitsData.forEach(fruitData => {
+          const fruit = Bodies.circle(
+            fruitData.x, 
+            fruitData.y, 
+            FRUITS[fruitData.fruitIndex].radius, 
+            {
+              restitution: 0.5,
+              friction: 0.1,
+              frictionAir: 0.001,
+              density: 0.001,
+              render: getRenderOptions(fruitData.fruitIndex),
+              label: `fruit-${fruitData.fruitIndex}`,
+              fruitIndex: fruitData.fruitIndex
+            }
+          );
+          
+          // 速度も復元
+          Body.setVelocity(fruit, {
+            x: fruitData.vx,
+            y: fruitData.vy
+          });
+          
+          Composite.add(engine.world, fruit);
+        });
+        
+      } catch (error) {
+        console.error('フルーツデータの復元に失敗:', error);
+      }
+    }
+
     // ゲームオーバー判定関数
     const checkGameOver = () => {
       if (isGameOver) return;
@@ -647,7 +724,12 @@ const GameCanvas = () => {
               });
               
               // スコア加算
-              setScore(prevScore => prevScore + (nextIndex + 1) * 10);
+              setScore(prevScore => {
+                const newScore = prevScore + (nextIndex + 1) * 10;
+                // 新しいスコアをlocalStorageに保存
+                localStorage.setItem('currentScore', newScore.toString());
+                return newScore;
+              });
             }
           }
         }
@@ -660,9 +742,6 @@ const GameCanvas = () => {
       checkGameOver();
     });
 
-    // 世界に追加
-    Composite.add(engine.world, [ground, leftWall, rightWall, topBoundary]);
-    
     // クリーンアップ
     return () => {
       isInitializedRef.current = false;
@@ -721,8 +800,11 @@ const GameCanvas = () => {
         setHighScore(score);
         localStorage.setItem('suikaHighScore', score.toString());
       }
+      
+      // ゲームオーバー状態もlocalStorageに保存
+      localStorage.setItem('isGameOver', 'true');
     }
-  }, [isGameOver]);
+  }, [isGameOver, score, highScore]);
 
   // 写真選択画面に戻る関数を追加
   const resetToPhotoUpload = useCallback(() => {
@@ -732,6 +814,12 @@ const GameCanvas = () => {
     // 必要に応じて他の状態もリセット
     setScore(0);
     setIsGameOver(false);
+    
+    // ゲーム状態をlocalStorageからクリア（gameStartedはfalseに設定）
+    localStorage.removeItem('currentScore');
+    localStorage.removeItem('isGameOver');
+    localStorage.removeItem('fruitsData');
+    localStorage.setItem('gameStarted', 'false');
     
     // ゲームエンジン関連のクリーンアップ
     if (engineRef.current) {
