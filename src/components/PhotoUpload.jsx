@@ -322,6 +322,17 @@ const PhotoUpload = ({ uploadedTextures, setUploadedTextures, startGame }) => {
         <label htmlFor="file-upload" className="file-input-label">
           写真を選択
         </label>
+        {uploadedTextures.length > 0 && (
+          <button 
+            onClick={() => {
+              setUploadedTextures([]);
+              localStorage.removeItem('uploadedTextures');
+            }}
+            className="reset-button"
+          >
+            リセット
+          </button>
+        )}
         <div className="file-input-text">
           {uploadedTextures.length > 0 
             ? `${uploadedTextures.length}枚の写真が選択されました` 
@@ -333,6 +344,7 @@ const PhotoUpload = ({ uploadedTextures, setUploadedTextures, startGame }) => {
             <div className="upload-instruction-details">
               <p><span className="instruction-point">★</span>10枚より少ないとき：同じ写真を使って10枚にするよ</p>
               <p><span className="instruction-point">★</span>10枚より多いとき：ランダムで10枚選ぶよ</p>
+              <p><span className="instruction-point">★</span>写真はゲーム以外に使わないから安心してね！</p>
             </div>
           </div>
         )}
