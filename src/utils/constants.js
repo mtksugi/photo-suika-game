@@ -29,3 +29,5 @@ export const GAME_OVER_DELAY = 500;
 
 // 次のフルーツに設定できるレベル
 export const NEXT_FRUIT_LEVEL = 4; 
+
+export const CONTACT_URL = "https://form.jotform.com/251251782724457";

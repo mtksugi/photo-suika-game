@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import Matter from 'matter-js';
 import PhotoUpload from './PhotoUpload';
+import HamburgerMenu from './HamburgerMenu';
 import { 
   FRUITS, 
   TOP_BOUNDARY, 
@@ -849,55 +850,60 @@ const GameCanvas = () => {
   // ゲーム開始前のアップロードUI
   if (!hasStarted) {
     return (
-      <PhotoUpload 
-        uploadedTextures={uploadedTextures}
-        setUploadedTextures={setUploadedTextures}
-        startGame={startGame}
-      />
+      <>
+        <div className="game-header">
+          <h1>推しでスイカゲーム</h1>
+          <HamburgerMenu
+            showGameMenuItems={false}
+            onReplay={restartGame}
+            onPhotoSelect={resetToPhotoUpload}
+          />
+        </div>
+        <PhotoUpload 
+          uploadedTextures={uploadedTextures}
+          setUploadedTextures={setUploadedTextures}
+          startGame={startGame}
+        />
+      </>
     );
   }
 
   return (
-    <div className="game-container">
-      <div className="score-board">
-        <div className="score-group">
+    <>
+      <div className="game-header">
+        <h1>推しでスイカゲーム</h1>
+        <HamburgerMenu
+          showGameMenuItems={true}
+          onReplay={restartGame}
+          onPhotoSelect={resetToPhotoUpload}
+        />
+      </div>
+      <div className="game-container">
+        
+        <div className="score-board">
           <div className="score-display">スコア: {score}</div>
           <div className="high-score-display">最高: {highScore}</div>
         </div>
-        <div className="button-group">
-          <button 
-            className="photo-button" 
-            onClick={resetToPhotoUpload}
-          >
-            写真選択
-          </button>
-          <button 
-            className="replay-button" 
-            onClick={restartGame}
-          >
-            リプレイ
-          </button>
-        </div>
-      </div>
-      
-      <div 
-        ref={canvasRef} 
-        className="canvas-container"
-      />
-      
-      {isGameOver && (
-        <div className="game-over-overlay">
-          <div className="game-over-content">
-            <h2>ゲームオーバー!</h2>
-            <p>スコア: {score}</p>
-            <p>最高スコア: {highScore}</p>
-            <button className="restart-button" onClick={restartGame}>
-              もう一度プレイ
-            </button>
+        
+        <div 
+          ref={canvasRef} 
+          className="canvas-container"
+        />
+        
+        {isGameOver && (
+          <div className="game-over-overlay">
+            <div className="game-over-content">
+              <h2>ゲームオーバー!</h2>
+              <p>スコア: {score}</p>
+              <p>最高スコア: {highScore}</p>
+              <button className="restart-button" onClick={restartGame}>
+                もう一度プレイ
+              </button>
+            </div>
           </div>
-        </div>
-      )}
-    </div>
+        )}
+      </div>
+    </>
   );
 };
 

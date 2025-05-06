@@ -1,24 +1,17 @@
 .App {
   text-align: center;
   font-family: sans-serif;
+  width: 100%;
   max-width: 100%;
   overflow-x: hidden;
-}
-
-.App-header {
-  background-color: #282c34;
-  padding: 10px 0;
-  color: white;
-  width: 100%;
-}
-
-.App-header h1 {
   margin: 0;
-  font-size: 1.5rem;
+  padding: 0;
+  position: relative;
 }
 
 main {
-  padding: 10px 0;
+  padding: 0;
+  margin: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -29,7 +22,7 @@ main {
   position: relative;
   width: 100%;
   max-width: 400px;
-  margin: 0 auto;
+  margin: 55px auto 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -148,38 +141,28 @@ main {
 .upload-container {
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
   align-items: center;
-  min-height: 100vh;
   width: 100%;
-  padding: 20px;
+  padding: 65px 20px 20px;
   text-align: center;
   background-color: #f0f8ff;
   color: #333;
   margin: 0;
-  position: absolute;
+  position: fixed;
   top: 0;
   left: 0;
   right: 0;
   bottom: 0;
-}
-
-.upload-header {
-  background-color: #282c34;
-  color: white;
-  padding: 10px 0;
-  width: 100%;
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  font-weight: bold;
-  font-size: 1.2rem;
+  box-sizing: border-box;
+  overflow-y: auto;
+  z-index: 50;
 }
 
 .upload-title {
   color: #3f6f9f;
-  margin-top: 10px;
+  margin-top: 0;
+  margin-bottom: 15px;
 }
 
 .file-input-container {
@@ -394,15 +377,7 @@ main {
 }
 
 /* スマホサイズ対応 */
-@media (max-width: 480px) {
-  .App-header {
-    padding: 8px 0;
-  }
-  
-  .App-header h1 {
-    font-size: 1.3rem;
-  }
-  
+@media (max-width: 480px) {  
   main {
     padding: 5px 0;
   }
@@ -460,4 +435,146 @@ main {
 .reset-button:focus {
   outline: none;
   box-shadow: 0 0 0 2px rgba(120, 144, 156, 0.4);
+}
+
+/* ハンバーガーメニュー用スタイル */
+.hamburger-icon {
+  position: absolute;
+  top: 50%;
+  right: 15px;
+  transform: translateY(-50%);
+  width: 40px;
+  height: 40px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background: transparent;
+  border: none;
+  z-index: 501;
+  cursor: pointer;
+}
+
+.hamburger-icon span {
+  display: block;
+  width: 26px;
+  height: 3px;
+  margin: 3px 0;
+  background: white;
+  border-radius: 2px;
+  transition: 0.3s;
+}
+
+.hamburger-icon.open span:nth-child(1) {
+  transform: translateY(6px) rotate(45deg);
+}
+
+.hamburger-icon.open span:nth-child(2) {
+  opacity: 0;
+}
+
+.hamburger-icon.open span:nth-child(3) {
+  transform: translateY(-6px) rotate(-45deg);
+}
+
+.side-menu {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 220px;
+  height: 100vh;
+  background: #f0f8ff;
+  box-shadow: 2px 0 8px rgba(0,0,0,0.08);
+  transform: translateX(-100%);
+  transition: transform 0.3s cubic-bezier(.4,0,.2,1);
+  z-index: 502;
+  padding-top: 60px;
+  display: flex;
+  flex-direction: column;
+}
+
+.side-menu.open {
+  transform: translateX(0);
+}
+
+.side-menu nav ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.side-menu .menu-btn {
+  display: block;
+  width: 100%;
+  padding: 14px 24px;
+  background: none;
+  border: none;
+  text-align: left;
+  font-size: 1.1rem;
+  color: #234;
+  cursor: pointer;
+  border-bottom: 1px solid #e0e0e0;
+  transition: background 0.2s;
+  outline: none;
+  text-decoration: none;
+}
+
+.side-menu .menu-btn:hover {
+  background: #e6f0fa;
+}
+
+.menu-backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(0,0,0,0.15);
+  z-index: 501;
+}
+
+/* GameCanvas用カスタムヘッダー */
+.game-header {
+  background-color: #282c34;
+  padding: 10px 0;
+  color: white;
+  width: 100%;
+  position: fixed;
+  top: 0;
+  left: 0;
+  text-align: center;
+  z-index: 500;
+  height: 45px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+.game-header h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+/* スマホサイズ対応 */
+@media (max-width: 480px) {
+  .game-header {
+    padding: 8px 0;
+    height: 40px;
+  }
+  
+  .game-header h1 {
+    font-size: 1.3rem;
+  }
+  
+  .hamburger-icon {
+    right: 10px;
+  }
+}
+
+/* スマホ対応調整 */
+@media (max-width: 480px) {
+  .upload-container, .game-container {
+    margin-top: 50px;
+  }
 }

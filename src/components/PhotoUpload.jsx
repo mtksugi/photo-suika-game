@@ -306,9 +306,6 @@ const PhotoUpload = ({ uploadedTextures, setUploadedTextures, startGame }) => {
 
   return (
     <div className="upload-container">
-      <div className="upload-header">
-        推しでスイカゲーム
-      </div>
       <h2 className="upload-title">フルーツにしたい写真を<br />アップロード</h2>
       <div className="file-input-container">
         <input 
