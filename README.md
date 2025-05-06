@@ -23,4 +23,4 @@ npx wrangler pages deploy dist --project-name oshi-suika-game
 - [x] 写真リセットボタンを追加
 - [x] ゲーム中の下の余白をトル
 - [x] 写真選択・リプレイをメニューバーにいれる
-- [ ] faviconをオリジナルにする
+- [x] faviconをオリジナルにする
