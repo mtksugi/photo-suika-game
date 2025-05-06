@@ -20,8 +20,13 @@ const GameCanvas = () => {
   const previewFruitRef = useRef(null); // プレビューフルーツの参照
   const gameOverTimerRef = useRef(null); // ゲームオーバー判定用タイマー
   const isInitializedRef = useRef(false); // 初期化済みフラグ
-  
-  const [canvasSize, setCanvasSize] = useState({ width: 400, height: 600 });
+
+  const [canvasSize, setCanvasSize] = useState(() => {
+    // 画面サイズに基づいて初期値を計算
+    const width = Math.min(window.innerWidth - 20, 400);
+    const height = window.innerHeight - UI_MARGIN;
+    return { width, height };
+  });
   const [score, setScore] = useState(() => {
     // localStorageからスコアを取得
     const savedScore = localStorage.getItem('currentScore');
@@ -266,9 +271,9 @@ const GameCanvas = () => {
     // ビューポートのサイズを取得
     const updateCanvasSize = () => {
       // スマホ向けに幅を調整（最大幅400px）
-      const width = Math.min(window.innerWidth - 20, 400);
+      const width = canvasSize.width;
       // 高さは幅の1.5倍で縦長に
-      const height = Math.min(window.innerHeight - UI_MARGIN, width * 1.5); 
+      const height = canvasSize.height; 
       
       setCanvasSize({ width, height });
       // ドロップゾーンの高さを更新
