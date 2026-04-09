@@ -11,8 +11,10 @@ import {
   GAME_OVER_DELAY, 
   NEXT_FRUIT_LEVEL 
 } from '../utils/constants';
+import { getMessages } from '../utils/i18n';
 
 const GameCanvas = () => {
+  const t = getMessages();
   const canvasRef = useRef(null);
   const engineRef = useRef(null);
   const renderRef = useRef(null);
@@ -852,7 +854,7 @@ const GameCanvas = () => {
     return (
       <>
         <div className="game-header">
-          <h1>推しでスイカゲーム</h1>
+          <h1>{t.gameTitle}</h1>
           <HamburgerMenu
             showGameMenuItems={false}
             onReplay={restartGame}
@@ -871,7 +873,7 @@ const GameCanvas = () => {
   return (
     <>
       <div className="game-header">
-        <h1>推しでスイカゲーム</h1>
+        <h1>{t.gameTitle}</h1>
         <HamburgerMenu
           showGameMenuItems={true}
           onReplay={restartGame}
@@ -881,8 +883,8 @@ const GameCanvas = () => {
       <div className="game-container">
         
         <div className="score-board">
-          <div className="score-display">スコア: {score}</div>
-          <div className="high-score-display">最高: {highScore}</div>
+          <div className="score-display">{t.scoreLabel}: {score}</div>
+          <div className="high-score-display">{t.highScoreLabel}: {highScore}</div>
         </div>
         
         <div 
@@ -893,11 +895,11 @@ const GameCanvas = () => {
         {isGameOver && (
           <div className="game-over-overlay">
             <div className="game-over-content">
-              <h2>ゲームオーバー!</h2>
-              <p>スコア: {score}</p>
-              <p>最高スコア: {highScore}</p>
+              <h2>{t.gameOverTitle}</h2>
+              <p>{t.gameOverScore}: {score}</p>
+              <p>{t.gameOverHighScore}: {highScore}</p>
               <button className="restart-button" onClick={restartGame}>
-                もう一度プレイ
+                {t.playAgain}
               </button>
             </div>
           </div>

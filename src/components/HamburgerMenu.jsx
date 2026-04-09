@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { CONTACT_URL } from '../utils/constants';
+import { getMessages } from '../utils/i18n';
 
 const HamburgerMenu = ({ showGameMenuItems, onReplay, onPhotoSelect }) => {
   const [open, setOpen] = useState(false);
+  const t = getMessages();
 
   const handleMenuClick = () => setOpen(!open);
   const handleClose = () => setOpen(false);
@@ -12,7 +14,7 @@ const HamburgerMenu = ({ showGameMenuItems, onReplay, onPhotoSelect }) => {
       <button
         className={`hamburger-icon${open ? ' open' : ''}`}
         onClick={handleMenuClick}
-        aria-label="メニューを開く"
+        aria-label={t.menuAriaLabel}
       >
         <span></span>
         <span></span>
@@ -25,12 +27,12 @@ const HamburgerMenu = ({ showGameMenuItems, onReplay, onPhotoSelect }) => {
               <>
                 <li>
                   <button className="menu-btn" onClick={() => { onPhotoSelect(); handleClose(); }}>
-                    写真選択
+                    {t.menuSelectPhoto}
                   </button>
                 </li>
                 <li>
                   <button className="menu-btn" onClick={() => { onReplay(); handleClose(); }}>
-                    リプレイ
+                    {t.menuReplay}
                   </button>
                 </li>
               </>
@@ -43,7 +45,7 @@ const HamburgerMenu = ({ showGameMenuItems, onReplay, onPhotoSelect }) => {
                 rel="noopener noreferrer"
                 onClick={handleClose}
               >
-                お問い合わせ
+                {t.menuContact}
               </a>
             </li>
           </ul>

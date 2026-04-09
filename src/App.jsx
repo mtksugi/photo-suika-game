@@ -1,8 +1,12 @@
 import GameCanvas from './components/GameCanvas'
 import './App.css'
 import { useEffect } from 'react'
+import { getLocale, getMessages } from './utils/i18n'
 
 function App() {
+  const locale = getLocale();
+  const t = getMessages();
+
   useEffect(() => {
     // ビューポートの高さを設定
     const setViewportHeight = () => {
@@ -12,6 +16,8 @@ function App() {
     
     // 初期設定
     setViewportHeight();
+    document.documentElement.lang = locale;
+    document.title = t.gameTitle;
     
     // リサイズイベント
     window.addEventListener('resize', setViewportHeight);
@@ -19,7 +25,7 @@ function App() {
     return () => {
       window.removeEventListener('resize', setViewportHeight);
     };
-  }, []);
+  }, [locale, t.gameTitle]);
 
   return (
     <div className="App">

@@ -1,7 +1,9 @@
 import { useCallback, useState, useEffect, useRef } from 'react';
 import { FRUITS } from '../utils/constants';
+import { getMessages } from '../utils/i18n';
 
 const PhotoUpload = ({ uploadedTextures, setUploadedTextures, startGame }) => {
+  const text = getMessages();
   // 写真とフルーツラベルのマッピング
   const [fruitMapping, setFruitMapping] = useState([]);
   // ドラッグ中のアイテムを追跡
@@ -306,7 +308,11 @@ const PhotoUpload = ({ uploadedTextures, setUploadedTextures, startGame }) => {
 
   return (
     <div className="upload-container">
-      <h2 className="upload-title">フルーツにしたい写真を<br />アップロード</h2>
+      <h2 className="upload-title">
+        {text.uploadTitle}
+        <br />
+        {text.uploadTitleLine2}
+      </h2>
       <div className="file-input-container">
         <input 
           type="file" 
@@ -317,7 +323,7 @@ const PhotoUpload = ({ uploadedTextures, setUploadedTextures, startGame }) => {
           className="file-input" 
         />
         <label htmlFor="file-upload" className="file-input-label">
-          写真を選択
+          {text.selectPhoto}
         </label>
         {uploadedTextures.length > 0 && (
           <button 
@@ -327,21 +333,30 @@ const PhotoUpload = ({ uploadedTextures, setUploadedTextures, startGame }) => {
             }}
             className="reset-button"
           >
-            リセット
+            {text.reset}
           </button>
         )}
         <div className="file-input-text">
           {uploadedTextures.length > 0 
-            ? `${uploadedTextures.length}枚の写真が選択されました` 
-            : "写真を選択してください"}
+            ? text.photosSelected(uploadedTextures.length)
+            : text.noPhotoSelected}
         </div>
         {uploadedTextures.length == 0 && (
           <div className="upload-instructions">
-            <p className="upload-instruction-main">写真は10枚まで使えるよ！</p>
+            <p className="upload-instruction-main">{text.uploadInstructionMain}</p>
             <div className="upload-instruction-details">
-              <p><span className="instruction-point">★</span>10枚より少ないとき：同じ写真を使って10枚にするよ</p>
-              <p><span className="instruction-point">★</span>10枚より多いとき：ランダムで10枚選ぶよ</p>
-              <p><span className="instruction-point">★</span>写真はゲーム以外に使わないから安心してね！</p>
+              <p>
+                <span className="instruction-point">★</span>
+                {text.uploadInstructionLessThan10}
+              </p>
+              <p>
+                <span className="instruction-point">★</span>
+                {text.uploadInstructionMoreThan10}
+              </p>
+              <p>
+                <span className="instruction-point">★</span>
+                {text.uploadInstructionPrivacy}
+              </p>
             </div>
           </div>
         )}
@@ -349,8 +364,11 @@ const PhotoUpload = ({ uploadedTextures, setUploadedTextures, startGame }) => {
       
       {fruitMapping.length > 0 && (
         <div className="fruit-mapping-container">
-          <h3 className="mapping-title">フルーツへの割り当て</h3>
-          <p className="mapping-instructions"><span className="instruction-point">★</span>長押ししながらドラッグすると入れ替えられるよ</p>
+          <h3 className="mapping-title">{text.mappingTitle}</h3>
+          <p className="mapping-instructions">
+            <span className="instruction-point">★</span>
+            {text.mappingInstruction}
+          </p>
           <div className="fruit-mapping-list">
             {Array.from({ length: FRUITS.length }).map((_, fruitIndex) => {
               // 該当するフルーツインデックスのマッピングを探す
@@ -394,7 +412,7 @@ const PhotoUpload = ({ uploadedTextures, setUploadedTextures, startGame }) => {
         onClick={handleStartGame}
         className="start-button"
       >
-        ゲーム開始
+        {text.startGame}
       </button>
     </div>
   );
