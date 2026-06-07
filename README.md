@@ -3,11 +3,13 @@
 ## develop
 
 ```bash
+nvm use
 npm run dev
 ```
 
 ## deploy
 ```bash
+nvm use
 npm run build
 npx wrangler pages deploy dist --project-name oshi-suika-game
 ```
